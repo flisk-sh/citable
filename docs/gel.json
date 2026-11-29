@@ -9,6 +9,6 @@
     "api-contract": "block",
     "migrations-append-only": "block"
   },
-  "status": "production",
+  "status": "experimental",
   "owner": "@odykyi"
 }
