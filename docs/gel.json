@@ -9,7 +9,7 @@
     "api-contract": "block",
     "migrations-append-only": "block"
   },
-  "status": "production",
+  "status": "experimental",
   "owner": "@odykyi",
   "north_star": {
     "metric": "share of AI answer crawler verdicts that match the site's robots.txt",
