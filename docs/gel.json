@@ -36,7 +36,7 @@
     },
     "why": {
       "answer": "many popular sites block answer crawlers without knowing which ones",
-      "metric": "of 24 popular sites fail a check",
+      "metric": "popular sites failing a check",
       "target": 12
     },
     "how": {
