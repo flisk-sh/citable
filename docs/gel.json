@@ -10,5 +10,49 @@
     "migrations-append-only": "block"
   },
   "status": "production",
-  "owner": "@odykyi"
+  "owner": "@odykyi",
+  "north_star": {
+    "metric": "share of AI answer crawler verdicts that match the site's robots.txt",
+    "baseline": "a naive reader that looks only at the User-agent: * group, scored the same way",
+    "target": {
+      "ratio": 1.25,
+      "better": "higher"
+    },
+    "result": "bench/north-star.json",
+    "evidence": "bench/README.md",
+    "measure": "node bench/north-star.mjs",
+    "max_age_days": 30
+  },
+  "brief": {
+    "what": {
+      "answer": "tells you whether AI answer engines can read and cite your page",
+      "metric": "share of crawler verdicts matching robots.txt",
+      "target": 0.98
+    },
+    "who": {
+      "answer": "site owners and developers who want ChatGPT, Claude and Perplexity to cite them",
+      "metric": "npm downloads in 30 days",
+      "target": 500
+    },
+    "why": {
+      "answer": "many popular sites block answer crawlers without knowing which ones",
+      "metric": "of 24 popular sites fail a check",
+      "target": 12
+    },
+    "how": {
+      "answer": "fixed rules read robots.txt and the page like a crawler does, with no model",
+      "metric": "checks in each report",
+      "target": 10
+    },
+    "where": {
+      "answer": "live at citable.flisk.si, as an MCP server, a CLI and a GitHub Action",
+      "metric": "GitHub stars",
+      "target": 25
+    },
+    "when": {
+      "answer": "before a launch and after each site change that could hide it from AI search",
+      "metric": "pull requests merged in 30 days",
+      "target": 10
+    }
+  }
 }

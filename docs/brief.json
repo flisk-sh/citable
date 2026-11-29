@@ -1,0 +1,38 @@
+{
+  "what": {
+    "value": 1,
+    "unit": "share of crawler verdicts matching robots.txt",
+    "measuredAt": "2026-11-29",
+    "source": "bench/north-star.json"
+  },
+  "who": {
+    "value": 189,
+    "unit": "npm downloads of the CLI, last 30 days",
+    "measuredAt": "2026-11-29",
+    "source": "https://api.npmjs.org/downloads/point/last-month/@flisk-sh/citable"
+  },
+  "why": {
+    "value": 14,
+    "unit": "of 23 popular sites fail at least one check",
+    "measuredAt": "2026-11-29",
+    "source": "bench/north-star.json"
+  },
+  "how": {
+    "value": 11,
+    "unit": "checks in each report",
+    "measuredAt": "2026-11-29",
+    "source": "bench/north-star.json"
+  },
+  "where": {
+    "value": 1,
+    "unit": "GitHub stars",
+    "measuredAt": "2026-11-29",
+    "source": "https://api.github.com/repos/flisk-sh/citable"
+  },
+  "when": {
+    "value": 51,
+    "unit": "pull requests merged in the last 30 days",
+    "measuredAt": "2026-11-29",
+    "source": "https://api.github.com/search/issues?q=repo:flisk-sh/citable+is:pr+is:merged+merged:%3E=2026-10-30"
+  }
+}
