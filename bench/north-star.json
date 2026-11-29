@@ -1,0 +1,14 @@
+{
+ "value": 1,
+ "baseline": 0.764,
+ "unit": "share of crawler verdicts matching robots.txt",
+ "verdicts": 161,
+ "sites": 23,
+ "skipped": [
+  "https://www.reddit.com/: no answer within 8 seconds"
+ ],
+ "medianSeconds": 0.62,
+ "sitesFailingACheck": 14,
+ "checksPerReport": 11,
+ "measuredAt": "2026-11-29T21:25:41.941Z"
+}
