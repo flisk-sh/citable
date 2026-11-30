@@ -109,19 +109,37 @@ export async function checkSite(
 
 	const final = new URL(page.finalUrl);
 	const origin = final.origin;
-	const [robotsFile, llms] = await Promise.all([
+	// One wave: robots.txt, llms.txt, the default sitemap and the page parse run together. The sitemap robots.txt names
+	// is fetched afterwards only when it differs from the default, so the common case takes one network round trip less.
+	const defaultSitemap = `${origin}/sitemap.xml`;
+	const [robotsFile, llms, defaultMap, facts] = await Promise.all([
+		// robots.txt keeps the longer timeout: a robots.txt that times out reads as "site blocked" for every crawler.
 		fetcher(`${origin}/robots.txt`, { maxBytes: 500_000, timeoutMs: 6000 }),
-		fetcher(`${origin}/llms.txt`, { maxBytes: 200_000, timeoutMs: 6000 }),
+		fetcher(`${origin}/llms.txt`, {
+			maxBytes: 200_000,
+			timeoutMs: 3000,
+			maxRedirects: 3,
+		}),
+		fetcher(defaultSitemap, {
+			maxBytes: 64_000,
+			timeoutMs: 3000,
+			maxRedirects: 3,
+		}),
+		readPage(page.status === 200 ? page.body : ""),
 	]);
 	const robotsOk = isText(robotsFile);
 	const robots: Robots = robotsOk
 		? parseRobots(robotsFile.body)
 		: { groups: [], sitemaps: [] };
-	const sitemapUrl = robots.sitemaps[0] ?? `${origin}/sitemap.xml`;
-	const [sitemap, facts] = await Promise.all([
-		fetcher(sitemapUrl, { maxBytes: 64_000, timeoutMs: 6000 }),
-		readPage(page.status === 200 ? page.body : ""),
-	]);
+	const declared = robots.sitemaps[0];
+	const sitemap =
+		!declared || declared === defaultSitemap
+			? defaultMap
+			: await fetcher(declared, {
+					maxBytes: 64_000,
+					timeoutMs: 3000,
+					maxRedirects: 3,
+				});
 
 	const path = final.pathname + final.search;
 	// A robots.txt that answers 5xx or not at all: Google treats the whole site as disallowed until it can read it.

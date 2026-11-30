@@ -145,10 +145,12 @@ export function createApp(options: AppOptions = {}) {
 			const result = await running;
 			if (!result)
 				return {
-					error: "Citable is busy checking other sites. Try again in a minute.",
+					error:
+						"Citable is busy checking other sites right now. Retry this same check in about 10 seconds.",
 					status: 503,
 				};
-			cache.set(key, result);
+			// A site that could not be read (timeout, DNS, refused) is not cached, so the next try checks it again.
+			if (!result.error) cache.set(key, result);
 			return result;
 		} finally {
 			inFlight.delete(key);
@@ -379,7 +381,10 @@ export function createApp(options: AppOptions = {}) {
 		}
 		const answer = await handleMcp(body, async (url) => {
 			const target = normalizeTarget(url);
-			if (!target) return { error: `"${url}" is not a web address.` };
+			if (!target)
+				return {
+					error: `"${url}" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.`,
+				};
 			const result = await report(target, ip, false);
 			return "checks" in result ? result : { error: result.error };
 		});
