@@ -38,6 +38,8 @@ export interface Report {
 	error?: string;
 	/** The page's status when it was not 200, so its contents were not checked. */
 	partial?: number;
+	/** Files that gave no answer (timeout, refused, redirects over the limit): not checked, not absent. */
+	unread?: string[];
 }
 
 /** Crawlers that fetch pages to answer and cite (blocking them keeps a site out of answers), then training crawlers. */
@@ -109,19 +111,55 @@ export async function checkSite(
 
 	const final = new URL(page.finalUrl);
 	const origin = final.origin;
-	const [robotsFile, llms] = await Promise.all([
-		fetcher(`${origin}/robots.txt`, { maxBytes: 500_000, timeoutMs: 6000 }),
-		fetcher(`${origin}/llms.txt`, { maxBytes: 200_000, timeoutMs: 6000 }),
-	]);
+	// robots.txt, llms.txt, the default sitemap and the page parse start together. The sitemap robots.txt names is
+	// requested as soon as robots.txt answers, without waiting for the default sitemap or the page parse; it is not
+	// requested at all when robots.txt names none or names the default.
+	const defaultSitemap = `${origin}/sitemap.xml`;
+	const robotsP = fetcher(`${origin}/robots.txt`, {
+		maxBytes: 500_000,
+		timeoutMs: 6000,
+	});
+	const llmsP = fetcher(`${origin}/llms.txt`, {
+		maxBytes: 200_000,
+		timeoutMs: 3000,
+		maxRedirects: 3,
+	});
+	const defaultP = fetcher(defaultSitemap, {
+		maxBytes: 64_000,
+		timeoutMs: 3000,
+		maxRedirects: 3,
+	});
+	const factsP = readPage(page.status === 200 ? page.body : "");
+	// robots.txt keeps the longer timeout: a robots.txt that times out reads as "site blocked" for every crawler.
+	const robotsFile = await robotsP;
 	const robotsOk = isText(robotsFile);
 	const robots: Robots = robotsOk
 		? parseRobots(robotsFile.body)
 		: { groups: [], sitemaps: [] };
-	const sitemapUrl = robots.sitemaps[0] ?? `${origin}/sitemap.xml`;
-	const [sitemap, facts] = await Promise.all([
-		fetcher(sitemapUrl, { maxBytes: 64_000, timeoutMs: 6000 }),
-		readPage(page.status === 200 ? page.body : ""),
+	const declared = robots.sitemaps[0];
+	const declaredP =
+		!declared || declared === defaultSitemap
+			? null
+			: fetcher(declared, {
+					maxBytes: 64_000,
+					timeoutMs: 3000,
+					maxRedirects: 3,
+				});
+	const [llms, defaultMap, facts, declaredMap] = await Promise.all([
+		llmsP,
+		defaultP,
+		factsP,
+		declaredP,
 	]);
+	const sitemap = declaredMap ?? defaultMap;
+	// Files that gave no answer at all (timeout, refused, too many redirects). Those are not "absent": the
+	// report says so, and the caller does not cache it, so a retry reads the site again.
+	const files: [string, Fetched][] = [
+		["robots.txt", robotsFile],
+		["llms.txt", llms],
+		["sitemap.xml", sitemap],
+	];
+	const unread = files.filter(([, f]) => f.status === 0).map(([name]) => name);
 
 	const path = final.pathname + final.search;
 	// A robots.txt that answers 5xx or not at all: Google treats the whole site as disallowed until it can read it.
@@ -201,6 +239,7 @@ export async function checkSite(
 		checks,
 		crawlers,
 		...(read ? {} : { partial: page.status }),
+		...(unread.length ? { unread } : {}),
 	};
 }
 
@@ -589,7 +628,9 @@ function sitemapCheck(sitemap: Fetched, listed: boolean): Check {
 		max,
 		summary: listed
 			? `robots.txt lists a sitemap, but ${clip(sitemap.finalUrl, 2000)} is not one (${sitemap.status || sitemap.error}).`
-			: "No sitemap at /sitemap.xml and none listed in robots.txt.",
+			: sitemap.status === 0
+				? `Could not read ${clip(sitemap.finalUrl, 2000)} (${sitemap.error ?? "no answer"}). Not checked, so not counted as missing.`
+				: "No sitemap at /sitemap.xml and none listed in robots.txt.",
 		fix: 'Publish an XML sitemap and list it in robots.txt with a "Sitemap:" line, so crawlers find every page, not only the linked ones.',
 	};
 }
@@ -621,7 +662,9 @@ function llmsCheck(llms: Fetched): Check {
 		max,
 		summary: isText(llms)
 			? '/llms.txt exists but does not start with a "# " title.'
-			: "No /llms.txt.",
+			: llms.status === 0
+				? `Could not read /llms.txt (${llms.error ?? "no answer"}). Not checked, so not counted as missing.`
+				: "No /llms.txt.",
 		fix: 'Add /llms.txt: a Markdown file with "# Site name", a "> one-line summary", and lists of links to the pages that matter. https://llmstxt.org',
 		details: [note],
 	};

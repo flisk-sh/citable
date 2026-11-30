@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { checkSite, grade } from "../src/checks";
 import { readPage, schemaTypes } from "../src/html";
+import type { Fetcher } from "../src/net";
 import { fakeFetcher, GOOD_PAGE, goodSite, SPA_PAGE } from "./fixtures";
 
 const target = new URL("https://acme.example/");
@@ -196,6 +197,80 @@ describe("checkSite", () => {
 		expect(
 			byId(await checkSite(target, fakeFetcher(site)), "speed")?.status,
 		).toBe("fail");
+	});
+
+	it("reads a sitemap robots.txt names apart from the default, and does not fetch the default twice", async () => {
+		const calls: string[] = [];
+		const site = goodSite();
+		site["https://acme.example/robots.txt"] = {
+			status: 200,
+			body: "User-agent: *\nAllow: /\n\nSitemap: https://acme.example/news-sitemap.xml\n",
+		};
+		site["https://acme.example/news-sitemap.xml"] = {
+			status: 200,
+			body: '<?xml version="1.0"?><urlset><url><loc>x</loc></url></urlset>',
+			headers: { "content-type": "application/xml" },
+		};
+		delete site["https://acme.example/sitemap.xml"];
+		const report = await checkSite(target, fakeFetcher(site, calls));
+		expect(calls.filter((u) => u.endsWith("/news-sitemap.xml"))).toHaveLength(
+			1,
+		);
+		const sitemap = byId(report, "sitemap");
+		expect(sitemap?.status).toBe("pass");
+		expect(sitemap?.summary).toContain("news-sitemap.xml");
+	});
+
+	it("fetches the default sitemap once when robots.txt names none or names that same default", async () => {
+		for (const body of [
+			"User-agent: *\nAllow: /\n",
+			"User-agent: *\nAllow: /\n\nSitemap: https://acme.example/sitemap.xml\n",
+		]) {
+			const calls: string[] = [];
+			const site = goodSite();
+			site["https://acme.example/robots.txt"] = { status: 200, body };
+			await checkSite(target, fakeFetcher(site, calls));
+			expect(
+				calls.filter((u) => u === "https://acme.example/sitemap.xml"),
+			).toHaveLength(1);
+		}
+	});
+
+	it("requests the declared sitemap without waiting for a slow default sitemap", async () => {
+		const site = goodSite();
+		site["https://acme.example/robots.txt"] = {
+			status: 200,
+			body: "User-agent: *\nAllow: /\n\nSitemap: https://acme.example/news-sitemap.xml\n",
+		};
+		site["https://acme.example/news-sitemap.xml"] = {
+			status: 200,
+			body: '<?xml version="1.0"?><urlset><url><loc>x</loc></url></urlset>',
+			headers: { "content-type": "application/xml" },
+		};
+		// The default sitemap answers only after the declared one was requested. If the declared request waited
+		// for the default, this would never finish.
+		let release!: () => void;
+		const declaredRequested = new Promise<void>((done) => (release = done));
+		const base = fakeFetcher(site);
+		const fetcher: Fetcher = async (url, options) => {
+			if (url === "https://acme.example/sitemap.xml") await declaredRequested;
+			if (url === "https://acme.example/news-sitemap.xml") release();
+			return base(url, options);
+		};
+		const report = await checkSite(target, fetcher);
+		expect(byId(report, "sitemap")?.summary).toContain("news-sitemap.xml");
+	});
+
+	it("reports a file that gave no answer as unread, not as missing", async () => {
+		const site = goodSite();
+		site["https://acme.example/llms.txt"] = {
+			status: 0,
+			error: "no answer within 3 seconds",
+		};
+		const report = await checkSite(target, fakeFetcher(site));
+		expect(report.unread).toEqual(["llms.txt"]);
+		expect(byId(report, "llms-txt")?.summary).toContain("Could not read");
+		expect(byId(report, "llms-txt")?.summary).not.toContain("No /llms.txt");
 	});
 
 	it("grades by score", () => {

@@ -477,6 +477,50 @@ describe("refused API targets", () => {
 	});
 });
 
+it("checks a site again after a failed read instead of serving the failure from cache", async () => {
+	const calls: string[] = [];
+	const app = createApp({
+		fetcher: fakeFetcher(
+			{ "https://down.example/": { status: 0, error: "refused: no answer" } },
+			calls,
+		),
+	});
+	await app.request("/api/check?url=down.example");
+	const first = calls.filter((u) => u === "https://down.example/").length;
+	await app.request("/api/check?url=down.example");
+	const second = calls.filter((u) => u === "https://down.example/").length;
+	expect(first).toBe(1);
+	expect(second).toBe(2);
+});
+
+it("checks a site again when a file it reads gave no answer", async () => {
+	const calls: string[] = [];
+	const site = goodSite();
+	site["https://acme.example/llms.txt"] = {
+		status: 0,
+		error: "could not connect",
+	};
+	const app = createApp({ fetcher: fakeFetcher(site, calls) });
+	await app.request("/api/check?url=acme.example");
+	await app.request("/api/check?url=acme.example");
+	expect(calls.filter((u) => u === "https://acme.example/").length).toBe(2);
+});
+
+it("tells a caller what a valid address looks like", async () => {
+	const response = await rpc(make(), {
+		jsonrpc: "2.0",
+		id: 7,
+		method: "tools/call",
+		params: { name: "check_site", arguments: { url: "localhost" } },
+	});
+	const call = (await response.json()) as {
+		result: { content: { text: string }[] };
+	};
+	expect(call.result.content[0].text).toBe(
+		'"localhost" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.',
+	);
+});
+
 it("rejects an invalid IPv6 target before fetching", async () => {
 	const calls: string[] = [];
 	const app = createApp({ fetcher: fakeFetcher({}, calls) });
