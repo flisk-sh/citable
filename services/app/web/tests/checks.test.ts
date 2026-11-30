@@ -198,6 +198,43 @@ describe("checkSite", () => {
 		).toBe("fail");
 	});
 
+	it("reads a sitemap robots.txt names apart from the default, and does not fetch the default twice", async () => {
+		const calls: string[] = [];
+		const site = goodSite();
+		site["https://acme.example/robots.txt"] = {
+			status: 200,
+			body: "User-agent: *\nAllow: /\n\nSitemap: https://acme.example/news-sitemap.xml\n",
+		};
+		site["https://acme.example/news-sitemap.xml"] = {
+			status: 200,
+			body: '<?xml version="1.0"?><urlset><url><loc>x</loc></url></urlset>',
+			headers: { "content-type": "application/xml" },
+		};
+		delete site["https://acme.example/sitemap.xml"];
+		const report = await checkSite(target, fakeFetcher(site, calls));
+		expect(calls.filter((u) => u.endsWith("/news-sitemap.xml"))).toHaveLength(
+			1,
+		);
+		const sitemap = byId(report, "sitemap");
+		expect(sitemap?.status).toBe("pass");
+		expect(sitemap?.summary).toContain("news-sitemap.xml");
+	});
+
+	it("fetches the default sitemap once when robots.txt names none or names that same default", async () => {
+		for (const body of [
+			"User-agent: *\nAllow: /\n",
+			"User-agent: *\nAllow: /\n\nSitemap: https://acme.example/sitemap.xml\n",
+		]) {
+			const calls: string[] = [];
+			const site = goodSite();
+			site["https://acme.example/robots.txt"] = { status: 200, body };
+			await checkSite(target, fakeFetcher(site, calls));
+			expect(
+				calls.filter((u) => u === "https://acme.example/sitemap.xml"),
+			).toHaveLength(1);
+		}
+	});
+
 	it("grades by score", () => {
 		expect([95, 80, 65, 45, 10].map(grade)).toEqual(["A", "B", "C", "D", "F"]);
 	});
