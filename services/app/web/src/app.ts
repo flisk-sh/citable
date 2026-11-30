@@ -149,8 +149,8 @@ export function createApp(options: AppOptions = {}) {
 						"Citable is busy checking other sites right now. Retry this same check in about 10 seconds.",
 					status: 503,
 				};
-			// A site that could not be read (timeout, DNS, refused) is not cached, so the next try checks it again.
-			if (!result.error) cache.set(key, result);
+			// A site or file that could not be read (timeout, DNS, refused) is not cached, so the next try checks it again.
+			if (!result.error && !result.unread?.length) cache.set(key, result);
 			return result;
 		} finally {
 			inFlight.delete(key);

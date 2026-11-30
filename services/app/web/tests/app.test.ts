@@ -493,6 +493,19 @@ it("checks a site again after a failed read instead of serving the failure from 
 	expect(second).toBe(2);
 });
 
+it("checks a site again when a file it reads gave no answer", async () => {
+	const calls: string[] = [];
+	const site = goodSite();
+	site["https://acme.example/llms.txt"] = {
+		status: 0,
+		error: "could not connect",
+	};
+	const app = createApp({ fetcher: fakeFetcher(site, calls) });
+	await app.request("/api/check?url=acme.example");
+	await app.request("/api/check?url=acme.example");
+	expect(calls.filter((u) => u === "https://acme.example/").length).toBe(2);
+});
+
 it("tells a caller what a valid address looks like", async () => {
 	const response = await rpc(make(), {
 		jsonrpc: "2.0",
