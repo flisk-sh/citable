@@ -7,6 +7,12 @@ import { SITE } from "./site";
 export const LANGS = ["en", "ko"] as const;
 export type Lang = (typeof LANGS)[number];
 
+/** Each language's name in its own script, and the short label the header pill shows for it. */
+export const LANG_NAMES: Record<Lang, { native: string; short: string }> = {
+	en: { native: "English", short: "EN" },
+	ko: { native: "한국어", short: "한국어" },
+};
+
 const isLang = (s: string | undefined): s is Lang =>
 	!!s && (LANGS as readonly string[]).includes(s);
 
@@ -51,8 +57,6 @@ export function pickLang(input: {
 export interface Copy {
 	htmlLang: string;
 	ogLocale: string;
-	switchTo: string;
-	switchLabel: string;
 	tagline: string;
 	description: string;
 	faq: { q: string; a: string }[];
@@ -160,8 +164,6 @@ export interface Copy {
 const en: Copy = {
 	htmlLang: "en",
 	ogLocale: "en_US",
-	switchTo: "ko",
-	switchLabel: "한국어",
 	tagline: SITE.tagline,
 	description: SITE.description,
 	faq: [...SITE.faq],
@@ -338,8 +340,6 @@ const en: Copy = {
 const ko: Copy = {
 	htmlLang: "ko",
 	ogLocale: "ko_KR",
-	switchTo: "en",
-	switchLabel: "English",
 	tagline: "AI 답변이 내 사이트를 인용할 수 있을까요?",
 	description:
 		"ChatGPT, Claude, Perplexity, Google AI Overviews가 어떤 페이지든 크롤링하고 읽고 인용할 수 있는지 크롤러별로 확인하고 해결 방법까지 알려 드립니다. 무료, 가입 불필요.",
