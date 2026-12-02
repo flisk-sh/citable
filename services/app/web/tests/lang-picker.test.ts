@@ -70,14 +70,76 @@ describe("header language pill", () => {
 		expect(LANG_MENU_JS).not.toContain("navigator");
 	});
 
-	it("is closed by Escape and by a click outside, and the script is the one the CSP allows", () => {
-		expect(LANG_MENU_JS).toContain('e.key==="Escape"');
-		expect(LANG_MENU_JS).toContain("d.contains(e.target)");
+	it("the inline script is the one the CSP allows, and is on the page", () => {
 		const hash = createHash("sha256").update(LANG_MENU_JS).digest("base64");
 		expect(securityHeaders()["content-security-policy"]).toContain(
 			`'sha256-${hash}'`,
 		);
 		expect(homePage(SITE)).toContain(`<script>${LANG_MENU_JS}</script>`);
+	});
+
+	describe("menu behaviour (the script run against a stub DOM)", () => {
+		/** A stub document with one details.lang (with a summary and one inside node) and real listeners. */
+		const stubDom = () => {
+			const listeners: Record<string, Array<(e: unknown) => void>> = {};
+			const inside = { id: "row" };
+			const summary = {
+				focused: 0,
+				focus() {
+					this.focused++;
+				},
+			};
+			const details = {
+				open: false,
+				contains: (node: unknown) => node === inside,
+				querySelector: (sel: string) => (sel === "summary" ? summary : null),
+			};
+			const doc = {
+				querySelector: (sel: string) =>
+					sel === "details.lang" ? details : null,
+				addEventListener: (type: string, fn: (e: unknown) => void) => {
+					if (!listeners[type]) listeners[type] = [];
+					listeners[type].push(fn);
+				},
+			};
+			new Function("document", LANG_MENU_JS)(doc);
+			const fire = (type: string, event: object) => {
+				for (const fn of listeners[type] ?? []) fn(event);
+			};
+			return { details, summary, inside, fire };
+		};
+
+		it("closes on Escape and returns focus to the summary", () => {
+			const dom = stubDom();
+			dom.details.open = true;
+			dom.fire("keydown", { key: "Escape" });
+			expect(dom.details.open).toBe(false);
+			expect(dom.summary.focused).toBe(1);
+		});
+
+		it("ignores other keys and Escape while closed", () => {
+			const dom = stubDom();
+			dom.details.open = true;
+			dom.fire("keydown", { key: "Enter" });
+			expect(dom.details.open).toBe(true);
+			dom.details.open = false;
+			dom.fire("keydown", { key: "Escape" });
+			expect(dom.summary.focused).toBe(0);
+		});
+
+		it("closes on a click outside the menu", () => {
+			const dom = stubDom();
+			dom.details.open = true;
+			dom.fire("click", { target: {} });
+			expect(dom.details.open).toBe(false);
+		});
+
+		it("stays open for a click inside it, such as on a row or the summary", () => {
+			const dom = stubDom();
+			dom.details.open = true;
+			dom.fire("click", { target: dom.inside });
+			expect(dom.details.open).toBe(true);
+		});
 	});
 
 	it("is served on the page itself", async () => {
@@ -87,5 +149,37 @@ describe("header language pill", () => {
 		});
 		const html = await (await app.request("/about")).text();
 		expect(picker(html)).toContain('class="lang-menu"');
+	});
+});
+
+/**
+ * The header must stay on one row at 420, 720, 1100 and 1568 px. Those widths were measured in headless Chrome on
+ * a report page (the one with the search form, the widest header); these tests pin the CSS rules that layout
+ * depends on, since bun test has no layout engine.
+ */
+describe("header layout at 420, 720, 1100 and 1568 px", () => {
+	const reportHtml = async () => {
+		const app = createApp({
+			fetcher: fakeFetcher(goodSite()),
+			publicUrl: "https://citable.test/",
+		});
+		return (await app.request("/example.com")).text();
+	};
+
+	it("never wraps the header row, and the pill cannot shrink or wrap", async () => {
+		const html = await reportHtml();
+		expect(html).toContain("min-height:64px;flex-wrap:nowrap");
+		expect(html).not.toMatch(/header\.bar \.wrap\{[^}]*flex-wrap:wrap/);
+		expect(html).toMatch(/\.lang\{[^}]*flex:none;/);
+		expect(html).toMatch(/\.lang\{[^}]*white-space:nowrap/);
+	});
+
+	it("lets the search form give way instead of wrapping, and hides the nav on phones when a form is shown", async () => {
+		const html = await reportHtml();
+		expect(html).toContain(".bar .addr{flex:1 1 0;min-width:0;");
+		expect(html).toContain(
+			"@media (max-width:860px){.bar .addr .pre{display:none}}",
+		);
+		expect(html).toContain(".bar form+nav{display:none}");
 	});
 });

@@ -17,10 +17,11 @@ a{color:var(--accent);text-underline-offset:3px}code{font-family:var(--mono);fon
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}.narrow{max-width:820px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 header.bar{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 86%,transparent)}
-header.bar .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+header.bar .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:nowrap;padding-top:10px;padding-bottom:10px}
+header.bar .brand{flex:none;white-space:nowrap}
 .brand{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:750;font-size:18px;letter-spacing:-.01em}.brand img{width:28px;height:28px;border-radius:7px}
 nav{display:flex;gap:22px;margin-left:auto;font-size:15px}nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--fg)}
-.lang{position:relative;flex:none;margin:0;color:var(--fg);font-size:14px}
+.lang{position:relative;flex:none;margin:0;color:var(--fg);font-size:14px;white-space:nowrap}
 .lang summary{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:0;padding:5px 12px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.05);color:var(--fg);font:inherit;font-weight:500;line-height:1.4;white-space:nowrap;cursor:pointer;list-style:none}
 .lang summary::-webkit-details-marker{display:none}
 .lang summary:hover,.lang[open] summary{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.32)}
@@ -31,6 +32,8 @@ nav{display:flex;gap:22px;margin-left:auto;font-size:15px}nav a{color:var(--mute
 .lang-menu a:hover{background:var(--sunk)}
 .lang-menu a[aria-current="true"]{color:var(--pass);font-weight:600}
 .lang-menu a[aria-current="true"]::after{content:"\\2713"}
+/* The header stays on one row: the search form gives way first (its host prefix hides below 860px), then the nav (hidden on phones when a form is shown). */
+@media (max-width:860px){.bar .addr .pre{display:none}}
 @media (max-width:640px){.bar form+nav+.lang{margin-left:auto}}
 .addr{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
 .addr:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent),var(--shadow)}
@@ -38,7 +41,7 @@ nav{display:flex;gap:22px;margin-left:auto;font-size:15px}nav a{color:var(--mute
 .addr input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--fg);font:500 16px var(--mono);padding:12px 6px}
 .addr button,.btn.primary{font:inherit;font-weight:650;border:0;border-radius:10px;background:var(--fg);color:var(--bg);padding:12px 20px;cursor:pointer;white-space:nowrap}
 .addr button:hover,.btn.primary:hover{background:var(--accent);color:var(--accent-fg)}
-.bar .addr{flex:1 1 320px;max-width:440px;padding:4px;border-radius:12px;box-shadow:none}.bar .addr input{padding:8px 4px;font-size:14px}.bar .addr .pre{font-size:14px;padding-left:10px}.bar .addr button{padding:8px 14px;font-size:14px}
+.bar .addr{flex:1 1 0;min-width:0;max-width:440px;padding:4px;border-radius:12px;box-shadow:none}.bar .addr input{padding:8px 4px;font-size:14px}.bar .addr .pre{font-size:14px;padding-left:10px}.bar .addr button{padding:8px 14px;font-size:14px}
 .hero{padding:72px 0 40px;text-align:center}
 .pill{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--muted);border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px}.pill i{width:7px;height:7px;border-radius:50%;background:var(--pass)}
 h1{font-size:clamp(36px,7vw,68px);line-height:1.02;letter-spacing:-.04em;font-weight:800;margin:22px auto 18px;max-width:14ch}
@@ -102,7 +105,7 @@ details ul{margin:8px 0 0;padding:10px 14px 10px 30px;background:var(--sunk);bor
 .error{margin-top:28px;border:1px solid color-mix(in srgb,var(--fail) 40%,var(--line));background:color-mix(in srgb,var(--fail) 7%,var(--surface));color:var(--fg);border-radius:14px;padding:16px 18px}
 .prose{padding-top:56px}.prose h1{text-align:left;margin:0 0 24px;font-size:clamp(34px,6vw,52px)}.prose p{color:var(--muted);font-size:17px}.prose h2{margin-top:48px}
 dl{margin:0}dt{font-weight:700;margin-top:22px;font-size:17px}dd{margin:6px 0 0;color:var(--muted)}
-@media (max-width:640px){header.bar a,.examples a{display:inline-flex;align-items:center;min-height:44px}header.bar .wrap{row-gap:0;column-gap:8px}.summary{grid-template-columns:1fr;justify-items:start;padding:22px}.ring{width:112px;height:112px}.ring b{width:90px;height:90px;font-size:36px}.addr .pre{display:none}.hero{padding-top:48px}nav{gap:16px;font-size:14px}.again{margin-left:0}.check{padding:16px}.meter span{display:none}.bots{grid-template-columns:1fr 1fr}.bar form+nav{display:none}}
+@media (max-width:640px){header.bar a,.examples a{display:inline-flex;align-items:center;min-height:44px}header.bar .wrap{row-gap:0;column-gap:8px}.summary{grid-template-columns:1fr;justify-items:start;padding:22px}.ring{width:112px;height:112px}.ring b{width:90px;height:90px;font-size:36px}.addr .pre{display:none}.hero{padding-top:48px}nav{gap:12px;font-size:14px}.again{margin-left:0}.check{padding:16px}.meter span{display:none}.bots{grid-template-columns:1fr 1fr}.bar form+nav{display:none}}
 .stage{position:relative;overflow:hidden;background:#07080c;color:#f4f3ef;--fg:#f4f3ef;--muted:#b0afba;--faint:#7f7e8a;--line:#262833;--surface:#11131a;--sunk:#1b1e28;--accent:#9db0ff;--accent-fg:#07080c;--pass:#4ade80;--warn:#fbbf24;--fail:#ff7b72}
 .stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(60% 65% at 50% 30%,#000 25%,transparent 100%);mask-image:radial-gradient(60% 65% at 50% 30%,#000 25%,transparent 100%);pointer-events:none}
 .stage::after{content:"";position:absolute;inset:-10%;background:radial-gradient(38% 32% at 22% 18%,rgba(91,124,255,.38),transparent 70%),radial-gradient(32% 30% at 82% 30%,rgba(74,222,128,.24),transparent 70%),radial-gradient(40% 36% at 55% 95%,rgba(168,85,247,.3),transparent 70%);pointer-events:none}
