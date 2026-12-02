@@ -250,7 +250,9 @@ export function createApp(options: AppOptions = {}) {
 		);
 	});
 	app.get("/robots.txt", (c) =>
-		c.text(robotsTxt(siteOf(c).replace(/\/$/, ""))),
+		c.text(robotsTxt(siteOf(c).replace(/\/$/, "")), 200, {
+			"cache-control": "public, max-age=86400",
+		}),
 	);
 	app.get("/sitemap.xml", (c) =>
 		c.body(

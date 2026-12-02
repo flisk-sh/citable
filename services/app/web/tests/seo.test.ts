@@ -76,6 +76,13 @@ describe.each(["/", "/about", "/acme.example"])("the head of %s", (path) => {
 });
 
 describe("files for crawlers", () => {
+	it("allows robots.txt to be cached for one day", async () => {
+		const robots = await app.request("/robots.txt");
+		expect(robots.status).toBe(200);
+		expect(robots.headers.get("cache-control")).toBe("public, max-age=86400");
+		expect(robots.headers.get("content-type")).toContain("text/plain");
+	});
+
 	it("serves robots.txt, the sitemap, the manifest and the icons instead of checking them as sites", async () => {
 		expect(await page("/robots.txt")).toContain(
 			"Sitemap: https://citable.test/sitemap.xml",
