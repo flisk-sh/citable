@@ -1,7 +1,7 @@
 // The pages, rendered on the server with no JavaScript: the home page with its form, a report, and the badge. The
 // Content-Security-Policy in index.ts allows no scripts at all.
 import { type Check, CRAWLERS, type Report } from "./checks";
-import { COPY, checkTitle, type Lang, pfx } from "./i18n";
+import { COPY, checkTitle, LANG_NAMES, LANGS, type Lang, pfx } from "./i18n";
 import { esc, faqJsonLd, head, ICONS, type PageMeta } from "./seo";
 import { SITE } from "./site";
 
@@ -20,6 +20,18 @@ header.bar{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(
 header.bar .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:750;font-size:18px;letter-spacing:-.01em}.brand img{width:28px;height:28px;border-radius:7px}
 nav{display:flex;gap:22px;margin-left:auto;font-size:15px}nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--fg)}
+.lang{position:relative;flex:none;margin:0;color:var(--fg);font-size:14px}
+.lang summary{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:0;padding:5px 12px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.05);color:var(--fg);font:inherit;font-weight:500;line-height:1.4;white-space:nowrap;cursor:pointer;list-style:none}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary:hover,.lang[open] summary{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.32)}
+.lang summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lang summary svg{flex:none;width:15px;height:15px}
+.lang-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:grid;gap:2px;min-width:11rem;padding:6px;background:var(--surface);border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.lang-menu a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;border-radius:8px;color:var(--fg);text-decoration:none;font-size:14px;white-space:nowrap}
+.lang-menu a:hover{background:var(--sunk)}
+.lang-menu a[aria-current="true"]{color:var(--pass);font-weight:600}
+.lang-menu a[aria-current="true"]::after{content:"\\2713"}
+@media (max-width:640px){.bar form+nav+.lang{margin-left:auto}}
 .addr{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
 .addr:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent),var(--shadow)}
 .addr .pre{font-family:var(--mono);color:var(--faint);padding-left:12px;white-space:nowrap;font-size:16px}
@@ -160,6 +172,33 @@ const rootOf = (publicUrl: string) =>
 const form = (publicUrl: string, lang: Lang, value = "") =>
 	`<form class="addr" action="${rootOf(publicUrl)}${pfx(lang)}/check" method="get" role="search"><span class="pre" aria-hidden="true">${esc(new URL(publicUrl).host)}/</span><input type="text" name="url" value="${esc(value)}" placeholder="example.com" aria-label="${esc(COPY[lang].addressLabel)}" autocomplete="url" inputmode="url" spellcheck="false" required><button type="submit">${COPY[lang].check}</button></form>`;
 
+/** Closes the language menu on Escape and on a click outside it. Its hash is allowed in the CSP (guard.ts), nothing else is. */
+export const LANG_MENU_JS =
+	'(function(){var d=document.querySelector("details.lang");if(!d)return;document.addEventListener("click",function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&d.open){d.open=false;d.querySelector("summary").focus()}})})();';
+
+const GLOBE =
+	'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg>';
+
+/**
+ * The language pill in the header: the current language's short label, and a menu with one row per language this
+ * site serves, each in its own name. A row links to the same page in that language, which is the language's home
+ * page when the page is not there. English is the default and is listed first; nothing picks a language by the browser.
+ */
+function languagePicker(publicUrl: string, lang: Lang, path: string): string {
+	const root = rootOf(publicUrl);
+	const suffix = path ? `/${path}` : "";
+	const rows = LANGS.map((code) => {
+		const here = code === lang;
+		// English from a Korean page is an explicit choice: ?lang=en sets the cookie, as the old switcher did.
+		const href =
+			code === "ko"
+				? `${root}/ko${suffix}`
+				: `${root}${suffix || "/"}${lang === "ko" ? "?lang=en" : ""}`;
+		return `<a href="${href}" hreflang="${code}" lang="${code}"${here ? ' aria-current="true"' : ""}>${LANG_NAMES[code].native}</a>`;
+	}).join("");
+	return `<details class="lang"><summary aria-label="Language">${GLOBE}<span>${LANG_NAMES[lang].short}</span></summary><div class="lang-menu">${rows}</div></details>`;
+}
+
 /** `publicUrl` is the site's own address, ending in a slash; `meta.path` is the page under it. */
 function layout(
 	publicUrl: string,
@@ -172,16 +211,13 @@ function layout(
 	const root = rootOf(publicUrl);
 	const c = COPY[lang];
 	const home = root + pfx(lang);
-	const other =
-		lang === "ko"
-			? `${root}/${meta.path}?lang=en`
-			: `${root}/ko${meta.path ? `/${meta.path}` : ""}`;
 	return `<!doctype html><html lang="${c.htmlLang}"><head>
 ${head(base, meta, lang)}
 <style>${STYLE}</style><script defer data-domain="citable.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Citable" data-icon="citable" data-accent="#2d4cc8" data-text="Check whether AI assistants can read and cite any website." defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head><body><a class="skip-link" href="#main">Skip to content</a>
-<header class="bar stage"><div class="wrap"><a class="brand" href="${home}/"><img src="${root}/${ICONS.svg}" alt="" width="28" height="28">${SITE.name}</a>${search === undefined ? "" : form(publicUrl, lang, search)}<nav><a href="${home}/#how">${c.navHow}</a><a href="${home}/about">${c.navAbout}</a><a href="${SITE.repo}">GitHub</a><a href="${other}" hreflang="${c.switchTo}" lang="${c.switchTo}" rel="nofollow">${c.switchLabel}</a></nav></div></header>
+<header class="bar stage"><div class="wrap"><a class="brand" href="${home}/"><img src="${root}/${ICONS.svg}" alt="" width="28" height="28">${SITE.name}</a>${search === undefined ? "" : form(publicUrl, lang, search)}<nav><a href="${home}/#how">${c.navHow}</a><a href="${home}/about">${c.navAbout}</a><a href="${SITE.repo}">GitHub</a></nav>${languagePicker(publicUrl, lang, meta.path)}</div></header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><span>${SITE.name} ${c.footerNote}</span><span><a href="${SITE.repo}">${c.footerOpen}</a> · ${c.footerBuilt} <a href="${SITE.author.url}">Flisk</a> · <a href="${home}/about">${c.footerAbout}</a></span><span>${c.footerGrow} <a href="https://grow.flisk.si/">grow.flisk.si</a></span><span class="badge"><a href="https://devhunt.org/tool/citable" target="_blank" rel="noopener" title="Citable on DevHunt"><img src="https://devhunt.org/badge/citable.svg" alt="Citable - Featured on DevHunt" width="220" height="54" loading="lazy"></a></span></div></footer>
+<script>${LANG_MENU_JS}</script>
 </body></html>`;
 }
 

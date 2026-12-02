@@ -132,7 +132,8 @@ export function securityHeaders(): Record<string, string> {
 	return {
 		"content-security-policy": [
 			"default-src 'none'",
-			"script-src https://flisk.si https://flisk.sh",
+			// The inline script that closes the language menu (ui.ts LANG_MENU_JS); tests/lang-picker.test.ts checks this hash.
+			"script-src 'sha256-h9apsYhF49DwGfJhPcSJJtkuK3nHw6A69Vh5wztxQN4=' https://flisk.si https://flisk.sh",
 			"connect-src https://flisk.si https://flisk.sh https://analytics.flisk.si",
 			"style-src 'unsafe-inline' https://flisk.si",
 			"font-src https://flisk.si",
