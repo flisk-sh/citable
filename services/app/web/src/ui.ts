@@ -297,7 +297,7 @@ ${sample(new URL(publicUrl).host, lang)}
 			.join("")}</div>
 </div></section><div class="wrap">
 <section class="block"><p class="kicker">${c.filmKicker}</p><h2>${c.filmTitle}</h2><p class="sub">${c.filmSub}</p>
-<figure class="film"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i></div><img class="still" src="${root}/demo.jpg" width="960" height="540" alt=""><video src="${root}/demo.mp4" poster="${root}/demo.jpg" width="960" height="540" autoplay muted loop playsinline controls preload="metadata" aria-describedby="demo-text"></video>
+<figure class="film"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i></div><img class="still" src="${root}/demo.jpg" width="960" height="540" alt=""><video src="${root}/demo.mp4" poster="${root}/demo.jpg" width="960" height="540" muted loop playsinline controls preload="none" aria-describedby="demo-text"></video>
 <figcaption id="demo-text" class="sr">${c.filmCaption}</figcaption></figure></section>
 <section class="block" id="how"><p class="kicker">${c.howKicker}</p><h2>${c.howTitle}</h2><p class="sub">${c.howSub}</p>
 <div class="steps"><div><p class="mini" aria-hidden="true">${host}/<i>acme.com</i></p><b>${c.steps[0][0]}</b><p>${c.steps[0][1]}</p></div><div><p class="mini" aria-hidden="true"><i>robots.txt</i><i>llms.txt</i><i>sitemap.xml</i></p><b>${c.steps[1][0]}</b><p>${c.steps[1][1]}</p></div><div><p class="mini" aria-hidden="true"><span class="to lo">41</span>→<span class="to hi">92</span> ${c.afterFixes}</p><b>${c.steps[2][0]}</b><p>${c.steps[2][1]}</p></div></div></section>

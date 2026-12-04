@@ -116,7 +116,7 @@ describe("files for crawlers", () => {
 	it("serves the how-it-works clip from the home page, with byte ranges for Safari", async () => {
 		const home = await page("/");
 		expect(home).toContain('<video src="/demo.mp4"');
-		expect(home).toContain("autoplay muted loop playsinline controls");
+		expect(home).toContain('muted loop playsinline controls preload="none"');
 		const full = await app.request("/demo.mp4");
 		expect(full.headers.get("content-type")).toBe("video/mp4");
 		expect(full.headers.get("accept-ranges")).toBe("bytes");

@@ -100,6 +100,17 @@ describe("pages", () => {
 		);
 	});
 
+	it("does not autoplay the home page demo video", async () => {
+		const res = await make().request("/");
+		const html = await res.text();
+		const videoMatch = html.match(/<video\b[^>]*>/);
+		expect(videoMatch).not.toBeNull();
+		const videoTag = videoMatch?.[0] ?? "";
+		expect(videoTag).not.toMatch(/\bautoplay\b/);
+		expect(videoTag).toContain('preload="none"');
+		expect(videoTag).toContain('poster="/demo.jpg"');
+	});
+
 	it("sends the form to the report address", async () => {
 		const res = await make().request(
 			"/check?url=https%3A%2F%2FAcme.example%2Fpricing",
