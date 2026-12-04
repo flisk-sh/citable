@@ -77,6 +77,8 @@ export function createApp(options: AppOptions = {}) {
 	]);
 	const proxy = options.proxy ?? "none";
 	const cache = new TtlCache<Report>(60 * 60 * 1000, 2000);
+	const sharedCache = () =>
+		(globalThis as { caches?: { default?: Cache } }).caches?.default;
 	const inFlight = new Map<string, Promise<Report | undefined>>();
 	const checkLimit = new RateLimiter(
 		options.checksPerHour ?? 30,
@@ -124,9 +126,22 @@ export function createApp(options: AppOptions = {}) {
 		fresh: boolean,
 	): Promise<Report | { error: string; status: number }> {
 		const key = target.href;
+		const shared = sharedCache();
 		if (!fresh) {
 			const cached = cache.get(key);
 			if (cached) return cached;
+			if (shared) {
+				try {
+					const hit = await shared.match(key);
+					if (hit) {
+						const parsed = (await hit.json()) as Report;
+						cache.set(key, parsed);
+						return parsed;
+					}
+				} catch {
+					// Ignore Cache API errors and fall through to a fresh check.
+				}
+			}
 		}
 		const pending = inFlight.get(key);
 		if (pending) {
@@ -150,7 +165,24 @@ export function createApp(options: AppOptions = {}) {
 					status: 503,
 				};
 			// A site or file that could not be read (timeout, DNS, refused) is not cached, so the next try checks it again.
-			if (!result.error && !result.unread?.length) cache.set(key, result);
+			if (!result.error && !result.unread?.length) {
+				cache.set(key, result);
+				if (shared) {
+					try {
+						await shared.put(
+							key,
+							new Response(JSON.stringify(result), {
+								headers: {
+									"content-type": "application/json",
+									"cache-control": "public, max-age=3600",
+								},
+							}),
+						);
+					} catch {
+						// Ignore Cache API errors.
+					}
+				}
+			}
 			return result;
 		} finally {
 			inFlight.delete(key);
@@ -325,15 +357,25 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/api/check", async (c) => {
 		const target = normalizeTarget(c.req.query("url") ?? "");
 		if (!target)
-			return c.json({ error: "Give ?url=, for example ?url=example.com" }, 400);
-		const result = await report(target, ipOf(c), c.req.query("fresh") === "1");
+			return c.json({ error: "Give ?url=, for example ?url=example.com" }, 400, {
+				"cache-control": "no-store",
+			});
+		const fresh = c.req.query("fresh") === "1";
+		const result = await report(target, ipOf(c), fresh);
 		if ("status" in result && !("checks" in result))
-			return c.json({ error: result.error }, result.status as 429 | 503);
+			return c.json({ error: result.error }, result.status as 429 | 503, {
+				"cache-control": "no-store",
+			});
 		if (typeof result.error === "string" && result.error.startsWith("refused:"))
 			return c.json({ error: result.error }, 400, {
 				"access-control-allow-origin": "*",
+				"cache-control": "no-store",
 			});
-		return c.json(result, 200, { "access-control-allow-origin": "*" });
+		return c.json(result, 200, {
+			"access-control-allow-origin": "*",
+			"cache-control":
+				fresh || result.error ? "no-store" : "public, max-age=300",
+		});
 	});
 
 	app.get("/badge/:file", async (c) => {
