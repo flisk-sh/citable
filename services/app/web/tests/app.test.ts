@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { createApp } from "../src/app";
 import { RateLimiter, rateKey, TtlCache } from "../src/guard";
+import type { McpPoint } from "../src/metrics";
 import { fakeFetcher, goodSite } from "./fixtures";
 
 const make = (calls: string[] = [], checksPerHour = 30) =>
@@ -342,6 +343,64 @@ describe("MCP", () => {
 		).json()) as { result: { content: { text: string }[]; isError: boolean } };
 		expect(call.result.isError).toBe(false);
 		expect(call.result.content[0].text).toContain("100/100");
+	});
+
+	it("answers server/discover before initialize, as a catalogue calls it", async () => {
+		const res = await rpc(make(), {
+			jsonrpc: "2.0",
+			id: "discover-1",
+			method: "server/discover",
+			params: {},
+		});
+		expect(res.status).toBe(200);
+		const { result } = (await res.json()) as {
+			result: {
+				resultType: string;
+				supportedVersions: string[];
+				capabilities: { tools?: object; prompts?: object };
+				instructions: string;
+				_meta: Record<string, { name: string; version: string }>;
+			};
+		};
+		expect(result.resultType).toBe("complete");
+		expect(result.supportedVersions).toContain("2025-06-18");
+		expect(result.capabilities.tools).toEqual({});
+		expect(result.capabilities.prompts).toEqual({});
+		expect(result._meta["io.modelcontextprotocol/serverInfo"].name).toBe(
+			"citable",
+		);
+		expect(result.instructions).toContain("check_site");
+	});
+
+	it("counts each request by method, client and status", async () => {
+		const points: McpPoint[] = [];
+		const app = createApp({
+			fetcher: fakeFetcher(goodSite(), []),
+			publicUrl: "https://citable.test/",
+			mcpMetrics: (p) => points.push(p),
+		});
+		await app.request("/mcp", {
+			method: "POST",
+			headers: {
+				"content-type": "application/json",
+				"x-anthropic-client": "ClaudeCode",
+			},
+			body: JSON.stringify({
+				jsonrpc: "2.0",
+				id: 1,
+				method: "tools/list",
+			}),
+		});
+		await app.request("/mcp", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: "not json",
+		});
+		expect(points.map((p) => [p.method, p.client, p.status])).toEqual([
+			["tools/list", "ClaudeCode", 200],
+			["(parse error)", "(none)", 400],
+		]);
+		expect(points[0].ms).toBeGreaterThanOrEqual(0);
 	});
 
 	it("answers a site it could not read as a result, not a tool error", async () => {

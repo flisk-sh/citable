@@ -3,6 +3,7 @@
 // `bun run worker:assets` writes it to public/ and Cloudflare serves it as static assets (byte ranges included).
 import { createApp } from "./app";
 import { parseProxyMode } from "./guard";
+import { type AnalyticsEngineLike, analyticsMetrics } from "./metrics";
 import { safeFetch } from "./net";
 import { rangeResponse } from "./range";
 import { withSecurityHeaders } from "./security-headers";
@@ -14,6 +15,8 @@ interface Env {
 	CITABLE_PROXY?: string;
 	CITABLE_CHECKS_PER_HOUR?: string;
 	CITABLE_MAX_CHECKS?: string;
+	/** Analytics Engine: one point per /mcp request, so handshakes can be told apart from tool calls. */
+	CITABLE_ANALYTICS?: AnalyticsEngineLike;
 }
 
 /** Static files this Worker answers itself, because Cloudflare's asset server ignores Range. */
@@ -45,6 +48,7 @@ function handle(
 			checksPerHour: Number(env.CITABLE_CHECKS_PER_HOUR) || undefined,
 			maxChecks: Number(env.CITABLE_MAX_CHECKS) || undefined,
 			staticFiles: STATIC_FILES,
+			mcpMetrics: analyticsMetrics(env.CITABLE_ANALYTICS),
 			// Every hop is still checked against private addresses; the Worker has no TLS server name to pin with.
 			fetcher: (url, options) => safeFetch(url, { ...options, pin: false }),
 		});

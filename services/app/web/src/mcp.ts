@@ -19,11 +19,18 @@ interface JsonRpcRequest {
 	params?: Record<string, unknown>;
 }
 
+/**
+ * What a model needs to decide to call check_site. Models pick tools from this text, not from the product page, so it
+ * leads with the question a person asks, not with the checks. `initialize` and `server/discover` both send it.
+ */
+export const MCP_INSTRUCTIONS =
+	"Use check_site whenever someone asks whether AI answer engines (ChatGPT, Claude, Perplexity, Google AI Overviews, Copilot) can find, read, cite, link to or show their website in AI answers, or whether they appear when people ask an AI about their product, and after changing robots.txt, meta tags, schema.org markup, canonical URLs, sitemap.xml, llms.txt or the server-rendered HTML. Citable never calls a model: the report gives a 0-100 score with a fix for each problem, ready to hand back to the user.";
+
 export const CHECK_SITE_TOOL = {
 	name: "check_site",
 	title: "Get a site found by AI",
 	description:
-		"Checks whether AI answer engines (ChatGPT search, Claude, Perplexity, Google AI Overviews, Copilot) can crawl, read and cite a web page: robots.txt per crawler, noindex/nosnippet, text readable without JavaScript, title, headings, schema.org, canonical, sitemap, llms.txt, response time. Returns a 0-100 score and a fix for each problem.",
+		"Use when the user asks whether AI search or chatbots (ChatGPT search, Claude, Perplexity, Google AI Overviews, Copilot) can find, read, cite or link to a website, or how to appear in AI answers — and after changing robots.txt, meta tags, schema.org, canonical URLs, sitemap, llms.txt or page markup. Checks whether those crawlers can get in, read the page without JavaScript, and find the title, headings, structured data, canonical, sitemap and llms.txt, plus response time. Returns a 0-100 score and a fix for each problem.",
 	inputSchema: {
 		type: "object",
 		properties: {
@@ -138,10 +145,22 @@ async function handleOne(
 					: PROTOCOL_VERSIONS[0],
 				capabilities: { tools: {}, prompts: {} },
 				serverInfo: SERVER_INFO,
-				instructions:
-					"Use check_site when someone asks whether AI search or chatbots can find, read or cite a website.",
+				instructions: MCP_INSTRUCTIONS,
 			});
 		}
+		// The 2026-07-28 spec makes this the first call a client may make, before initialize, and catalogues and
+		// connector checks use it to decide whether the server is usable at all. Without it they saw -32601.
+		case "server/discover":
+			return ok({
+				resultType: "complete",
+				supportedVersions: PROTOCOL_VERSIONS,
+				capabilities: { tools: {}, prompts: {} },
+				instructions: MCP_INSTRUCTIONS,
+				_meta: { "io.modelcontextprotocol/serverInfo": SERVER_INFO },
+				// A deploy can change the tool; an hour keeps the handshake off the hot path without hiding changes.
+				ttlMs: 3600 * 1000,
+				cacheScope: "public",
+			});
 		case "ping":
 			return ok({});
 		case "tools/list":

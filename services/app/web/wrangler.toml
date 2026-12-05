@@ -17,6 +17,12 @@ directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/demo.mp4"]
 
+# One data point per /mcp request (method, client, status, ms). Its whole point is telling a connector handshake
+# from a check_site call: 33k requests a day and an unknown number of real checks is not a number to plan on.
+[[analytics_engine_datasets]]
+binding = "CITABLE_ANALYTICS"
+dataset = "citable_mcp"
+
 [vars]
 CITABLE_PUBLIC_URL = "https://citable.flisk.si/"
 CITABLE_PROXY = "cloudflare"
