@@ -357,9 +357,13 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/api/check", async (c) => {
 		const target = normalizeTarget(c.req.query("url") ?? "");
 		if (!target)
-			return c.json({ error: "Give ?url=, for example ?url=example.com" }, 400, {
-				"cache-control": "no-store",
-			});
+			return c.json(
+				{ error: "Give ?url=, for example ?url=example.com" },
+				400,
+				{
+					"cache-control": "no-store",
+				},
+			);
 		const fresh = c.req.query("fresh") === "1";
 		const result = await report(target, ipOf(c), fresh);
 		if ("status" in result && !("checks" in result))
