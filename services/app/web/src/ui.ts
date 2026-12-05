@@ -304,7 +304,8 @@ ${sample(new URL(publicUrl).host, lang)}
 <section class="block"><p class="kicker">${c.checksKicker}</p><h2>${c.checksTitle}</h2><p class="sub">${c.checksSub}</p>
 <div class="grid">${c.checks.map(([t, d], n) => `<div class="tile" style="--w:${CHECK_WEIGHTS[n] * 4}"><span class="w">${CHECK_WEIGHTS[n]}</span><b>${t}</b><p>${d}</p></div>`).join("")}</div></section>
 <section class="block narrow"><p class="kicker">${c.mcpKicker}</p><h2>${c.mcpTitle}</h2><p class="sub">${c.mcpSub}</p>
-<pre class="term"><s>$</s> claude mcp add --transport http citable ${esc(base)}/mcp</pre></section></div>`,
+<pre class="term"><s>$</s> claude mcp add --transport http citable ${esc(base)}/mcp</pre>
+<p class="note">${c.mcpAdd} <a href="https://claude.ai/customize/connectors" rel="noopener" target="_blank">Claude</a> · <a href="https://chatgpt.com/#settings/Connectors" rel="noopener" target="_blank">ChatGPT</a></p></section></div>`,
 	);
 }
 

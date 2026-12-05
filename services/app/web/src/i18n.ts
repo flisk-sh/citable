@@ -104,6 +104,8 @@ export interface Copy {
 	mcpKicker: string;
 	mcpTitle: string;
 	mcpSub: string;
+	/** The line under the `claude mcp add` command, before the Claude and ChatGPT links. */
+	mcpAdd: string;
 	// report
 	couldNotCheck: (host: string) => string;
 	couldNotCheckDescription: (host: string) => string;
@@ -274,6 +276,7 @@ const en: Copy = {
 	mcpTitle: "Ask your assistant directly.",
 	mcpSub:
 		'Citable is also an MCP server. Add it once, then ask "can AI cite example.com?"',
+	mcpAdd: "Or add a custom connector with that address in",
 	couldNotCheck: (host) => `${host}: could not check`,
 	couldNotCheckDescription: (host) =>
 		`Citable could not read ${host}, so it cannot say whether ChatGPT, Claude, Perplexity and Google AI can cite it.`,
@@ -472,6 +475,7 @@ const ko: Copy = {
 	mcpTitle: "어시스턴트에게 바로 물어보세요.",
 	mcpSub:
 		'Citable은 MCP 서버이기도 합니다. 한 번 추가한 뒤 "AI가 example.com을 인용할 수 있어?"라고 물어보세요.',
+	mcpAdd: "또는 위 주소를 사용해 커넥터를 추가하세요:",
 	couldNotCheck: (host) => `${host}: 검사할 수 없음`,
 	couldNotCheckDescription: (host) =>
 		`Citable이 ${host}을(를) 읽지 못해 ChatGPT, Claude, Perplexity, Google AI가 인용할 수 있는지 알 수 없습니다.`,

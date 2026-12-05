@@ -13,6 +13,7 @@ import {
 } from "./guard";
 import { LANGS, type Lang, pickLang } from "./i18n";
 import { handleMcp } from "./mcp";
+import { type McpMetrics, methodOf } from "./metrics";
 import { type Fetcher, normalizeTarget, safeFetch } from "./net";
 import { rangeResponse } from "./range";
 import { ICONS, robotsTxt, securityTxt, sitemapXml, webManifest } from "./seo";
@@ -34,6 +35,8 @@ export interface AppOptions {
 	video?: Record<string, { type: string; base64: string }>;
 	/** Paths served by something in front of this app (the Worker's static assets): never read as a site to check. */
 	staticFiles?: string[];
+	/** Where each /mcp request is counted (the Worker's Analytics Engine); without it nothing is recorded. */
+	mcpMetrics?: McpMetrics;
 }
 
 const RESERVED_NAMES = [
@@ -404,8 +407,18 @@ export function createApp(options: AppOptions = {}) {
 		),
 	);
 	app.post("/mcp", async (c) => {
+		const started = Date.now();
+		const client = c.req.header("x-anthropic-client") ?? "(none)";
+		const count = (method: string, status: number) =>
+			options.mcpMetrics?.({
+				method,
+				client,
+				status,
+				ms: Date.now() - started,
+			});
 		const ip = ipOf(c);
-		if (mcpLimit.hit(ip) > 0)
+		if (mcpLimit.hit(ip) > 0) {
+			count("(rate limited)", 429);
 			return c.json(
 				{
 					jsonrpc: "2.0",
@@ -414,10 +427,12 @@ export function createApp(options: AppOptions = {}) {
 				},
 				429,
 			);
+		}
 		let body: unknown;
 		try {
 			body = await c.req.json();
 		} catch {
+			count("(parse error)", 400);
 			return c.json(
 				{
 					jsonrpc: "2.0",
@@ -427,6 +442,7 @@ export function createApp(options: AppOptions = {}) {
 				400,
 			);
 		}
+		count(methodOf(body), 200);
 		const answer = await handleMcp(body, async (url) => {
 			const target = normalizeTarget(url);
 			if (!target)
