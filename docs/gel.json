@@ -58,7 +58,7 @@
     "repeat-fix": "report",
     "crawl-trap": "report"
   },
-  "status": "experimental",
+  "status": "active",
   "owner": "@odykyi",
   "north_star": {
     "metric": "share of AI answer crawler verdicts that match the site's robots.txt",
