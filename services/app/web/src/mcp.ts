@@ -10,7 +10,22 @@ export const SERVER_INFO = {
 	version: "1.0.0",
 };
 
-const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+/**
+ * The stateless revision: no initialize handshake, every request names its version, and list results say how long
+ * they may be cached. A client that sees it in `server/discover` skips `initialize` and `notifications/initialized`.
+ */
+export const MODERN_VERSION = "2026-07-28";
+/** Revisions that open with `initialize`. Still served, because older clients know nothing else. */
+const LEGACY_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const PROTOCOL_VERSIONS = [MODERN_VERSION, ...LEGACY_VERSIONS];
+
+const META_VERSION = "io.modelcontextprotocol/protocolVersion";
+const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
+/** A deploy can change the tool; an hour keeps the lists off the hot path without hiding changes. */
+const CACHE_HINT = { ttlMs: 3600 * 1000, cacheScope: "public" } as const;
+/** JSON-RPC codes the 2026-07-28 revision reserves; each is answered with HTTP 400. */
+const HEADER_MISMATCH = -32020;
+const UNSUPPORTED_VERSION = -32022;
 
 interface JsonRpcRequest {
 	jsonrpc?: string;
@@ -101,23 +116,89 @@ export function summarize(report: Report): string {
 
 export type CheckFn = (url: string) => Promise<Report | { error: string }>;
 
+/** The HTTP headers a 2026-07-28 client repeats from the message, so a proxy can route without reading the body. */
+export interface McpHeaders {
+	version?: string;
+	method?: string;
+}
+
+function metaVersion(message: JsonRpcRequest): string | undefined {
+	const meta = message.params?._meta as Record<string, unknown> | undefined;
+	const version = meta?.[META_VERSION];
+	return typeof version === "string" ? version : undefined;
+}
+
+/**
+ * True when the request speaks 2026-07-28, by its own `_meta` or, failing that, by the MCP-Protocol-Version header.
+ * The spec wants the `_meta` field on every request; the header alone is accepted so a client that sends only the
+ * header is answered instead of losing the connector.
+ */
+export function isModern(body: unknown, headers: McpHeaders): boolean {
+	if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+	return (
+		(metaVersion(body as JsonRpcRequest) ?? headers.version) === MODERN_VERSION
+	);
+}
+
+/**
+ * The error to send with HTTP 400 when a request names a version in `_meta` that this server does not speak, or when
+ * its headers disagree with its body; undefined when the request may be answered. Requests with no `_meta` version are
+ * from before 2026-07-28 and are answered as they always were.
+ */
+export function versionError(
+	body: unknown,
+	headers: McpHeaders,
+): unknown | undefined {
+	if (!body || typeof body !== "object" || Array.isArray(body))
+		return undefined;
+	const message = body as JsonRpcRequest;
+	const version = metaVersion(message);
+	if (version === undefined) return undefined;
+	const error = (code: number, text: string, data?: unknown) => ({
+		jsonrpc: "2.0",
+		id: message.id ?? null,
+		error: { code, message: text, ...(data ? { data } : {}) },
+	});
+	if (headers.version !== undefined && headers.version !== version)
+		return error(
+			HEADER_MISMATCH,
+			`MCP-Protocol-Version header (${headers.version}) does not match the request (${version})`,
+		);
+	if (!PROTOCOL_VERSIONS.includes(version))
+		return error(
+			UNSUPPORTED_VERSION,
+			`Unsupported protocol version: ${version}`,
+			{ supported: PROTOCOL_VERSIONS, requested: version },
+		);
+	if (headers.method !== undefined && headers.method !== message.method)
+		return error(
+			HEADER_MISMATCH,
+			`Mcp-Method header (${headers.method}) does not match the request (${String(message.method)})`,
+		);
+	return undefined;
+}
+
 /** Answers one JSON-RPC message (or a batch); undefined when nothing is to be sent back (notifications). */
 export async function handleMcp(
 	body: unknown,
 	check: CheckFn,
+	modern = false,
 ): Promise<unknown> {
 	if (Array.isArray(body)) {
 		const answers = (
-			await Promise.all(body.map((m) => handleOne(m as JsonRpcRequest, check)))
+			await Promise.all(
+				body.map((m) => handleOne(m as JsonRpcRequest, check, false)),
+			)
 		).filter((a) => a !== undefined);
 		return answers.length ? answers : undefined;
 	}
-	return handleOne(body as JsonRpcRequest, check);
+	return handleOne(body as JsonRpcRequest, check, modern);
 }
 
 async function handleOne(
 	message: JsonRpcRequest,
 	check: CheckFn,
+	modern: boolean,
 ): Promise<unknown> {
 	if (
 		!message ||
@@ -132,41 +213,60 @@ async function handleOne(
 	}
 	const { id, method, params } = message;
 	if (id === undefined) return undefined;
-	const ok = (result: unknown) => ({ jsonrpc: "2.0", id, result });
+	// 2026-07-28 wants `resultType` on every result and asks for the server's name beside it. Older clients get the
+	// result exactly as before.
+	const ok = (result: object) => ({
+		jsonrpc: "2.0",
+		id,
+		result: modern
+			? {
+					resultType: "complete",
+					...result,
+					_meta: { [META_SERVER_INFO]: SERVER_INFO },
+				}
+			: result,
+	});
+	// The lists change only with a deploy, so a 2026-07-28 client may keep them instead of asking every session.
+	const cached = (result: object) =>
+		ok(modern ? { ...result, ...CACHE_HINT } : result);
 	switch (method) {
 		case "initialize": {
 			const asked =
 				typeof params?.protocolVersion === "string"
 					? params.protocolVersion
 					: "";
+			// The handshake only exists before 2026-07-28, so it never agrees on that revision.
 			return ok({
-				protocolVersion: PROTOCOL_VERSIONS.includes(asked)
+				protocolVersion: LEGACY_VERSIONS.includes(asked)
 					? asked
-					: PROTOCOL_VERSIONS[0],
+					: LEGACY_VERSIONS[0],
 				capabilities: { tools: {}, prompts: {} },
 				serverInfo: SERVER_INFO,
 				instructions: MCP_INSTRUCTIONS,
 			});
 		}
 		// The 2026-07-28 spec makes this the first call a client may make, before initialize, and catalogues and
-		// connector checks use it to decide whether the server is usable at all. Without it they saw -32601.
+		// connector checks use it to decide whether the server is usable at all. Without it they saw -32601. A client
+		// that finds 2026-07-28 in the list goes straight to tools/list; one that does not falls back to initialize.
 		case "server/discover":
-			return ok({
-				resultType: "complete",
-				supportedVersions: PROTOCOL_VERSIONS,
-				capabilities: { tools: {}, prompts: {} },
-				instructions: MCP_INSTRUCTIONS,
-				_meta: { "io.modelcontextprotocol/serverInfo": SERVER_INFO },
-				// A deploy can change the tool; an hour keeps the handshake off the hot path without hiding changes.
-				ttlMs: 3600 * 1000,
-				cacheScope: "public",
-			});
+			return {
+				jsonrpc: "2.0",
+				id,
+				result: {
+					resultType: "complete",
+					supportedVersions: PROTOCOL_VERSIONS,
+					capabilities: { tools: {}, prompts: {} },
+					instructions: MCP_INSTRUCTIONS,
+					_meta: { [META_SERVER_INFO]: SERVER_INFO },
+					...CACHE_HINT,
+				},
+			};
 		case "ping":
 			return ok({});
 		case "tools/list":
-			return ok({ tools: [CHECK_SITE_TOOL] });
+			return cached({ tools: [CHECK_SITE_TOOL] });
 		case "prompts/list":
-			return ok({ prompts: PROMPTS });
+			return cached({ prompts: PROMPTS });
 		case "prompts/get": {
 			const prompt = getPrompt(
 				String(params?.name ?? ""),

@@ -427,6 +427,7 @@ describe("MCP", () => {
 			};
 		};
 		expect(result.resultType).toBe("complete");
+		expect(result.supportedVersions[0]).toBe("2026-07-28");
 		expect(result.supportedVersions).toContain("2025-06-18");
 		expect(result.capabilities.tools).toEqual({});
 		expect(result.capabilities.prompts).toEqual({});
@@ -434,6 +435,129 @@ describe("MCP", () => {
 			"citable",
 		);
 		expect(result.instructions).toContain("check_site");
+	});
+
+	const modern = (
+		method: string,
+		params: Record<string, unknown> = {},
+		headers: Record<string, string> = {},
+		version = "2026-07-28",
+	) =>
+		make().request("/mcp", {
+			method: "POST",
+			headers: {
+				"content-type": "application/json",
+				"mcp-protocol-version": version,
+				"mcp-method": method,
+				...headers,
+			},
+			body: JSON.stringify({
+				jsonrpc: "2.0",
+				id: 7,
+				method,
+				params: {
+					...params,
+					_meta: {
+						"io.modelcontextprotocol/protocolVersion": version,
+						"io.modelcontextprotocol/clientCapabilities": {},
+					},
+				},
+			}),
+		});
+
+	it("answers a 2026-07-28 client without a handshake and lets it keep the lists", async () => {
+		for (const [method, key] of [
+			["tools/list", "tools"],
+			["prompts/list", "prompts"],
+		]) {
+			const res = await modern(method);
+			expect(res.status).toBe(200);
+			const { result } = (await res.json()) as {
+				result: Record<string, unknown>;
+			};
+			expect(result.resultType).toBe("complete");
+			expect(result.ttlMs).toBe(3600000);
+			expect(result.cacheScope).toBe("public");
+			expect(Array.isArray(result[key])).toBe(true);
+			expect(
+				(result._meta as Record<string, { name: string }>)[
+					"io.modelcontextprotocol/serverInfo"
+				].name,
+			).toBe("citable");
+		}
+		const call = await modern("tools/call", {
+			name: "check_site",
+			arguments: { url: "acme.example" },
+		});
+		const { result } = (await call.json()) as {
+			result: { resultType: string; ttlMs?: number; isError: boolean };
+		};
+		expect(result.resultType).toBe("complete");
+		expect(result.ttlMs).toBeUndefined();
+		expect(result.isError).toBe(false);
+	});
+
+	it("takes the version from the header when a 2026-07-28 client leaves it out of the body", async () => {
+		const res = await make().request("/mcp", {
+			method: "POST",
+			headers: {
+				"content-type": "application/json",
+				"mcp-protocol-version": "2026-07-28",
+			},
+			body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+		});
+		const { result } = (await res.json()) as {
+			result: { resultType: string; ttlMs: number };
+		};
+		expect(result.resultType).toBe("complete");
+		expect(result.ttlMs).toBe(3600000);
+	});
+
+	it("leaves the answers to older clients as they were", async () => {
+		const list = (await (
+			await rpc(make(), { jsonrpc: "2.0", id: 2, method: "tools/list" })
+		).json()) as { result: Record<string, unknown> };
+		expect(Object.keys(list.result)).toEqual(["tools"]);
+		const init = (await (
+			await rpc(make(), {
+				jsonrpc: "2.0",
+				id: 1,
+				method: "initialize",
+				params: { protocolVersion: "2026-07-28" },
+			})
+		).json()) as { result: { protocolVersion: string } };
+		expect(init.result.protocolVersion).toBe("2025-06-18");
+	});
+
+	it("refuses a version it does not speak and headers that disagree with the body", async () => {
+		const unknown = await modern("tools/list", {}, {}, "2099-01-01");
+		expect(unknown.status).toBe(400);
+		const refused = (await unknown.json()) as {
+			error: { code: number; data: { supported: string[]; requested: string } };
+		};
+		expect(refused.error.code).toBe(-32022);
+		expect(refused.error.data.requested).toBe("2099-01-01");
+		expect(refused.error.data.supported).toContain("2026-07-28");
+
+		const version = await modern(
+			"tools/list",
+			{},
+			{ "mcp-protocol-version": "2025-06-18" },
+		);
+		expect(version.status).toBe(400);
+		expect(
+			((await version.json()) as { error: { code: number } }).error.code,
+		).toBe(-32020);
+
+		const method = await modern(
+			"tools/list",
+			{},
+			{ "mcp-method": "tools/call" },
+		);
+		expect(method.status).toBe(400);
+		expect(
+			((await method.json()) as { error: { code: number } }).error.code,
+		).toBe(-32020);
 	});
 
 	it("counts each request by method, client and status", async () => {
