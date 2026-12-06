@@ -268,6 +268,70 @@ describe("pages", () => {
 		expect((await app.request("/acme.example/other")).status).toBe(429);
 	});
 
+	it("reports a rate-limited recheck instead of redirecting to the earlier score", async () => {
+		const calls: string[] = [];
+		const app = make(calls, 1);
+		expect((await app.request("/acme.example")).status).toBe(200);
+		const initialCalls = calls.length;
+		const retry = await app.request("/acme.example?fresh=1");
+		expect(retry.status).toBe(429);
+		expect(retry.headers.get("cache-control")).toBe("no-store");
+		expect(await retry.text()).toContain("Too many checks");
+		expect((await app.request("/acme.example")).status).toBe(200);
+		expect(calls).toHaveLength(initialCalls);
+	});
+
+	it("shows an unsuccessful recheck even when a previous check is cached", async () => {
+		const responses = goodSite();
+		const target = "https://acme.example/";
+		const calls: string[] = [];
+		const app = createApp({ fetcher: fakeFetcher(responses, calls) });
+		expect((await app.request("/acme.example")).status).toBe(200);
+
+		responses[target] = { status: 0, error: "fixture could not connect" };
+		const retry = await app.request("/acme.example?fresh=1");
+		expect(retry.status).toBe(200);
+		expect(retry.headers.get("cache-control")).toBe("no-store");
+		expect(await retry.text()).toContain("fixture could not connect");
+		expect(calls.filter((url) => url === target)).toHaveLength(2);
+
+		const cached = await app.request("/acme.example");
+		expect(await cached.text()).toContain('class="ring');
+		expect(calls.filter((url) => url === target)).toHaveLength(2);
+	});
+
+	it("renders a recheck with an unread file without starting a second check", async () => {
+		const responses = goodSite();
+		const target = "https://acme.example/";
+		responses[`${target}robots.txt`] = { status: 0, error: "fixture timeout" };
+		const calls: string[] = [];
+		const app = createApp({ fetcher: fakeFetcher(responses, calls) });
+
+		const retry = await app.request("/acme.example?fresh=1");
+		expect(retry.status).toBe(200);
+		expect(retry.headers.get("cache-control")).toBe("no-store");
+		expect(await retry.text()).toContain("robots.txt answered nothing");
+		expect(calls.filter((url) => url === target)).toHaveLength(1);
+	});
+
+	it("keeps the target query on recheck and returns to the canonical report on success", async () => {
+		const responses = goodSite();
+		const target = "https://acme.example/?view=compact&tag=one&tag=two";
+		responses[target] = responses["https://acme.example/"];
+		const calls: string[] = [];
+		const app = createApp({ fetcher: fakeFetcher(responses, calls) });
+		const page = "/acme.example?view=compact&tag=one&tag=two";
+		const original = await app.request(page);
+		expect(await original.text()).toContain(
+			'href="?view=compact&amp;tag=one&amp;tag=two&amp;fresh=1"',
+		);
+		const retry = await app.request(`${page}&fresh=1`);
+		expect(retry.status).toBe(303);
+		expect(retry.headers.get("location")).toBe(page);
+		expect((await app.request(page)).status).toBe(200);
+		expect(calls.filter((url) => url === target)).toHaveLength(2);
+	});
+
 	it("serves the JSON report and the badge", async () => {
 		const app = make();
 		const json = (await (

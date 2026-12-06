@@ -70,6 +70,9 @@ const STATIC_FILE_EXTENSIONS = new Set([
 	"ico",
 ]);
 
+const cacheableReport = (result: Report) =>
+	!result.error && !result.unread?.length;
+
 export function createApp(options: AppOptions = {}) {
 	const fetcher = options.fetcher ?? safeFetch;
 	const video = options.video ?? {};
@@ -168,7 +171,7 @@ export function createApp(options: AppOptions = {}) {
 					status: 503,
 				};
 			// A site or file that could not be read (timeout, DNS, refused) is not cached, so the next try checks it again.
-			if (!result.error && !result.unread?.length) {
+			if (cacheableReport(result)) {
 				cache.set(key, result);
 				if (shared) {
 					try {
@@ -466,7 +469,9 @@ export function createApp(options: AppOptions = {}) {
 		const fresh = params.get("fresh") === "1";
 		params.delete("fresh");
 		const lang = langOf(c);
-		const langHeaders = pageHeaders();
+		const langHeaders = pageHeaders(
+			fresh ? { "cache-control": "no-store" } : {},
+		);
 		params.delete("lang");
 		const query = params.toString();
 		let decoded: string;
@@ -493,13 +498,16 @@ export function createApp(options: AppOptions = {}) {
 				301,
 			);
 		const result = await report(target, ipOf(c), fresh);
-		if (fresh)
+		if (!("checks" in result))
+			return c.text(result.error, result.status as 429 | 503, langHeaders);
+		// An uncached result cannot survive the redirect to the ordinary report URL.
+		if (fresh && cacheableReport(result)) {
+			c.header("cache-control", "no-store");
 			return c.redirect(
 				pre(c) + canonicalPath + (query ? `?${query}` : ""),
 				303,
 			);
-		if (!("checks" in result))
-			return c.text(result.error, result.status as 429 | 503);
+		}
 		return c.html(reportPage(result, siteOf(c), lang), 200, langHeaders);
 	});
 
