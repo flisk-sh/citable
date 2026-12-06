@@ -12,7 +12,7 @@ import {
 	TtlCache,
 } from "./guard";
 import { LANGS, type Lang, pickLang } from "./i18n";
-import { handleMcp } from "./mcp";
+import { handleMcp, isModern, versionError } from "./mcp";
 import { type McpMetrics, methodOf } from "./metrics";
 import { type Fetcher, normalizeTarget, safeFetch } from "./net";
 import { rangeResponse } from "./range";
@@ -445,16 +445,29 @@ export function createApp(options: AppOptions = {}) {
 				400,
 			);
 		}
+		const headers = {
+			version: c.req.header("mcp-protocol-version"),
+			method: c.req.header("mcp-method"),
+		};
+		const refused = versionError(body, headers);
+		if (refused) {
+			count(methodOf(body), 400);
+			return c.json(refused, 400);
+		}
 		count(methodOf(body), 200);
-		const answer = await handleMcp(body, async (url) => {
-			const target = normalizeTarget(url);
-			if (!target)
-				return {
-					error: `"${url}" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.`,
-				};
-			const result = await report(target, ip, false);
-			return "checks" in result ? result : { error: result.error };
-		});
+		const answer = await handleMcp(
+			body,
+			async (url) => {
+				const target = normalizeTarget(url);
+				if (!target)
+					return {
+						error: `"${url}" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.`,
+					};
+				const result = await report(target, ip, false);
+				return "checks" in result ? result : { error: result.error };
+			},
+			isModern(body, headers),
+		);
 		if (answer === undefined) return c.body(null, 202);
 		return c.json(answer);
 	});
