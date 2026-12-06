@@ -449,7 +449,10 @@ export function reportPage(
 	const t = COPY[lang];
 	const base = publicUrl.replace(/\/$/, "");
 	const root = rootOf(publicUrl);
-	const path = `${report.host}${new URL(report.url).pathname.replace(/^\/$/, "")}`;
+	const target = new URL(report.url);
+	const path = `${report.host}${target.pathname.replace(/^\/$/, "")}`;
+	const recheck = target.searchParams;
+	recheck.set("fresh", "1");
 	if (report.error) {
 		return layout(
 			publicUrl,
@@ -512,7 +515,7 @@ export function reportPage(
 		`<div class="wrap narrow">
 <div class="summary stage"><div class="ring ${scoreClass(report.score)}" style="--s:${report.score}" role="img" aria-label="${esc(t.scoreAria(report.score))}"><b>${report.score}<small>${lang === "ko" ? `${report.grade}${t.grade}` : `${t.grade} ${report.grade}`}</small></b></div>
 <div><p class="host">${esc(report.host)}</p><p class="final">${esc(report.finalUrl)}</p>
-<div class="tags">${fixes === 0 ? `<span class="tag pass">${t.nothingToFix}</span>` : `<span class="tag ${toFix.some((c) => c.status === "fail") ? "fail" : "warn"}">${t.toFix(fixes, worth)}</span>`}<span>${esc(t.checkedAt(report.checkedAt.replace("T", " ").slice(0, 16)))}</span><a class="again" href="?fresh=1">${t.checkAgain}</a></div></div>
+<div class="tags">${fixes === 0 ? `<span class="tag pass">${t.nothingToFix}</span>` : `<span class="tag ${toFix.some((c) => c.status === "fail") ? "fail" : "warn"}">${t.toFix(fixes, worth)}</span>`}<span>${esc(t.checkedAt(report.checkedAt.replace("T", " ").slice(0, 16)))}</span><a class="again" href="?${esc(recheck.toString())}">${t.checkAgain}</a></div></div>
 ${
 	answers.length
 		? `<div class="crawlers"><h3>${t.answerEngines}<em>${t.allowedOf(answers.length - answersBlocked, answers.length)}</em></h3><ul class="bots">${answers.map((c) => `<li class="${c.allowed ? "pass" : "fail"}">${icon(c.allowed ? "pass" : "fail")}<span>${esc(c.token)}<small>${esc(c.owner)}</small></span><span class="sr">${c.allowed ? t.allowed : t.blocked}</span></li>`).join("")}</ul>${training.length ? `<p class="training">${t.training(training.length - trainingBlocked, trainingBlocked)}</p>` : ""}</div>`
