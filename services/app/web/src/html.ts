@@ -69,7 +69,8 @@ const SKIPPED = "style, noscript, template, svg";
 
 const OPENER = /<!--|<(script|style)\b([^<>]*)>/gi;
 const CLOSERS: Record<string, RegExp> = {
-	"": /-->/g,
+	// Browsers also end a comment at "--!>".
+	"": /--!?>/g,
 	script: /<\/script[^<>]*>/gi,
 	style: /<\/style[^<>]*>/gi,
 };
