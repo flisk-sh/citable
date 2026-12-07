@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { createApp } from "../src/app";
-import { RateLimiter, rateKey, TtlCache } from "../src/guard";
+import {
+	isAnthropicOutbound,
+	RateLimiter,
+	rateKey,
+	TtlCache,
+} from "../src/guard";
 import type { McpPoint } from "../src/metrics";
 import { fakeFetcher, goodSite } from "./fixtures";
 
@@ -859,5 +864,127 @@ describe("MCP re-check", () => {
 		expect(calls.length).toBe(first);
 		await check(true);
 		expect(calls.length).toBeGreaterThan(first);
+	});
+});
+
+describe("claude.ai connector traffic", () => {
+	const ANTHROPIC = "160.79.106.7";
+	const OTHER = "203.0.113.9";
+	const behindCloudflare = () =>
+		createApp({
+			fetcher: fakeFetcher({
+				...goodSite(),
+				...goodSite("https://other.example"),
+			}),
+			proxy: "cloudflare",
+			checksPerHour: 1,
+		});
+	const send = (
+		app: ReturnType<typeof make>,
+		ip: string,
+		method: string,
+		params: object = {},
+	) =>
+		app.request("/mcp", {
+			method: "POST",
+			headers: {
+				"content-type": "application/json",
+				"cf-connecting-ip": ip,
+			},
+			body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+		});
+	const check = async (
+		app: ReturnType<typeof make>,
+		ip: string,
+		url: string,
+		fresh = false,
+	) => {
+		const res = await send(app, ip, "tools/call", {
+			name: "check_site",
+			arguments: { url, fresh },
+		});
+		const { result } = (await res.json()) as {
+			result: { isError: boolean; content: { text: string }[] };
+		};
+		return { isError: result.isError, text: result.content[0].text };
+	};
+
+	it("matches Anthropic's outbound ranges and nothing beside them", () => {
+		for (const ip of [
+			"160.79.104.0",
+			"160.79.111.255",
+			"153.61.208.0",
+			"153.61.223.255",
+		])
+			expect([ip, isAnthropicOutbound(ip)]).toEqual([ip, true]);
+		for (const ip of [
+			"160.79.103.255",
+			"160.79.112.0",
+			"153.61.207.255",
+			"153.61.224.0",
+			"2607:6bc0::1",
+			"unknown",
+		])
+			expect([ip, isAnthropicOutbound(ip)]).toEqual([ip, false]);
+	});
+
+	it("gets its own check allowance, while other addresses keep theirs", async () => {
+		const app = behindCloudflare();
+		expect((await check(app, ANTHROPIC, "acme.example")).isError).toBe(false);
+		expect((await check(app, ANTHROPIC, "other.example")).isError).toBe(false);
+		expect((await check(app, OTHER, "acme.example/a")).isError).toBe(false);
+		const refused = await check(app, OTHER, "acme.example/b");
+		expect(refused.text).toContain("Too many checks from your address.");
+	});
+
+	it("does not blame the caller's address when the shared allowance is used up", async () => {
+		const app = behindCloudflare();
+		for (let i = 0; i < 20; i++)
+			await check(app, ANTHROPIC, `acme.example/${i}`);
+		const plain = await check(app, "153.61.210.1", "acme.example/new");
+		expect(plain.text).toBe(
+			"Citable has reached its limit for new checks. Try again in 60 minutes.",
+		);
+		const fresh = await check(app, ANTHROPIC, "acme.example/0", true);
+		expect(fresh.text).toEndWith(
+			"Without fresh: true, a report up to an hour old is returned if there is one.",
+		);
+	});
+
+	it("answers more messages a minute than one address may send", async () => {
+		const app = behindCloudflare();
+		for (const ip of [ANTHROPIC, OTHER]) {
+			for (let i = 0; i < 120; i++) await send(app, ip, "ping");
+		}
+		expect((await send(app, ANTHROPIC, "ping")).status).toBe(200);
+		expect((await send(app, OTHER, "ping")).status).toBe(429);
+	});
+
+	it("leaves the website and the API on the per-address limit", async () => {
+		const app = behindCloudflare();
+		const get = (path: string) =>
+			app.request(path, { headers: { "cf-connecting-ip": ANTHROPIC } });
+		expect((await get("/acme.example")).status).toBe(200);
+		expect((await get("/api/check?url=other.example")).status).toBe(429);
+	});
+});
+
+describe("check again from Claude", () => {
+	const line = "After your changes are live, you can check again from Claude";
+
+	it("is offered on a report with something to fix, without a button class", async () => {
+		const site = goodSite();
+		delete site["https://acme.example/llms.txt"];
+		const app = createApp({ fetcher: fakeFetcher(site) });
+		const html = await (await app.request("/acme.example")).text();
+		expect(html).toContain(line);
+		expect(html).toContain(
+			`add <a href="https://claude.ai/directory/connectors/ai-search-checker" rel="noopener" target="_blank">Citable (AI Search Checker)</a>, then ask "Check acme.example again".`,
+		);
+	});
+
+	it("is left out when there is nothing to fix", async () => {
+		const html = await (await make().request("/acme.example")).text();
+		expect(html).not.toContain(line);
 	});
 });

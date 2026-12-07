@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "si.flisk/citable",
+  "title": "Citable MCP",
+  "description": "AI visibility check: can ChatGPT, Claude and Perplexity read your website? Free, no account.",
+  "version": "1.2.0",
+  "websiteUrl": "https://citable.flisk.si/",
+  "repository": {
+    "url": "https://github.com/flisk-sh/citable",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://citable.flisk.si/mcp"
+    }
+  ]
+}

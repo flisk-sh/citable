@@ -42,6 +42,7 @@ The range request answers `206`.
 
 ## Limits
 
-- 30 new checks per visitor address per hour (`CITABLE_CHECKS_PER_HOUR`); views of a report already in memory do not count. 120 MCP calls per minute.
+- 30 new checks per visitor address per hour (`CITABLE_CHECKS_PER_HOUR`); views of a report already in memory do not count. 120 MCP calls per minute per address.
+- claude.ai connector calls come from [Anthropic's outbound IPv4 ranges](https://platform.claude.com/docs/en/api/ip-addresses), shared by unrelated accounts. With `CITABLE_PROXY=cloudflare`, `/mcp` counts all of them in one bucket of its own: 1200 calls per minute and 20 times `CITABLE_CHECKS_PER_HOUR` (600) new checks per hour. The website, `/api` and the badge keep the per-address limits.
 - The checker reaches only public addresses on ports 80 and 443, and checks every redirect again. The checker only reads, with GET.
 - Workers Free allows 100,000 requests a day and 10 ms of CPU per request; a check mostly waits on the network.

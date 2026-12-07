@@ -63,6 +63,26 @@ export function clientIp(
 	return socketAddress ?? "unknown";
 }
 
+/** Anthropic's outbound IPv4 ranges, where claude.ai connector calls come from: [first address, prefix bits]. */
+// https://platform.claude.com/docs/en/api/ip-addresses ("Outbound", not the inbound ranges).
+const ANTHROPIC_OUTBOUND = [
+	["160.79.104.0", 21],
+	["153.61.208.0", 20],
+] as const;
+
+const ipv4Number = (ip: string): number =>
+	ip.split(".").reduce((n, octet) => n * 256 + Number(octet), 0);
+
+/** True when an address is one Anthropic sends requests from, so many unrelated accounts share it. */
+export function isAnthropicOutbound(ip: string): boolean {
+	if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)) return false;
+	const address = ipv4Number(ip);
+	return ANTHROPIC_OUTBOUND.some(([first, bits]) => {
+		const offset = address - ipv4Number(first);
+		return offset >= 0 && offset < 2 ** (32 - bits);
+	});
+}
+
 /**
  * The key a client is counted under: its IPv4 address, or the /64 of an IPv6 one. One subscriber gets a whole /64,
  * so counting single IPv6 addresses would let one client make billions of keys.

@@ -104,6 +104,9 @@ export interface Copy {
 	mcpKicker: string;
 	mcpTitle: string;
 	mcpSub: string;
+	/** The link to the Claude directory listing, the first way to add it. */
+	mcpConnect: string;
+	mcpPrompts: string[];
 	/** The line under the `claude mcp add` command, before the Claude and ChatGPT links. */
 	mcpAdd: string;
 	// report
@@ -139,6 +142,8 @@ export interface Copy {
 	proText: string;
 	proLink: string;
 	handedText: string;
+	/** `link` is HTML; `address` is already escaped. */
+	checkAgainInClaude: (link: string, address: string) => string;
 	passing: string;
 	notes: string;
 	shareTitle: string;
@@ -276,8 +281,13 @@ const en: Copy = {
 	],
 	mcpKicker: "In your AI",
 	mcpTitle: "Ask your assistant directly.",
-	mcpSub:
-		'Citable is also an MCP server. Add it once, then ask "can AI cite example.com?"',
+	mcpSub: "Citable is also an MCP server. Add it once, then ask, for example:",
+	mcpConnect: "Add Citable (AI Search Checker) to Claude",
+	mcpPrompts: [
+		"Does ChatGPT see my website example.com?",
+		"Check the AI visibility of example.com/pricing",
+		"I changed robots.txt on example.com, check it again",
+	],
 	mcpAdd: "Or add a custom connector with that address in",
 	couldNotCheck: (host) => `${host}: could not check`,
 	couldNotCheckDescription: (host) =>
@@ -312,6 +322,8 @@ const en: Copy = {
 	proText: "Need to check many sites, with a report for clients?",
 	proLink: "Get Citable Pro",
 	handedText: "The text it hands over",
+	checkAgainInClaude: (link, address) =>
+		`After your changes are live, you can check again from Claude: add ${link}, then ask "Check ${address} again".`,
 	passing: "Passing",
 	notes: "Notes",
 	shareTitle: "Share this score",
@@ -366,6 +378,10 @@ const ko: Copy = {
 		{
 			q: "API나 MCP 서버가 있나요?",
 			a: "네: /api/check?url=example.com 은 JSON으로 답하고, /badge/example.com.svg 는 README용 배지이며, /mcp 는 읽기 전용 도구 check_site 하나를 가진 MCP 서버입니다. 모두 키가 필요 없습니다.",
+		},
+		{
+			q: "Claude에서는 어떻게 사용하나요?",
+			a: 'Claude 커넥터 디렉터리(claude.ai/directory/connectors/ai-search-checker)에서 Citable (AI Search Checker)을 추가한 뒤 "ChatGPT가 내 웹사이트 example.com을 볼 수 있어?"라고 물어보세요.',
 		},
 		{
 			q: "무엇이 저장되나요?",
@@ -477,8 +493,13 @@ const ko: Copy = {
 	],
 	mcpKicker: "내 AI에서",
 	mcpTitle: "어시스턴트에게 바로 물어보세요.",
-	mcpSub:
-		'Citable은 MCP 서버이기도 합니다. 한 번 추가한 뒤 "AI가 example.com을 인용할 수 있어?"라고 물어보세요.',
+	mcpSub: "Citable은 MCP 서버이기도 합니다. 한 번 추가한 뒤 이렇게 물어보세요:",
+	mcpConnect: "Claude에 Citable (AI Search Checker) 추가하기",
+	mcpPrompts: [
+		"ChatGPT가 내 웹사이트 example.com을 볼 수 있어?",
+		"example.com/pricing의 AI 가시성을 검사해 줘",
+		"example.com의 robots.txt를 바꿨어, 다시 검사해 줘",
+	],
 	mcpAdd: "또는 위 주소를 사용해 커넥터를 추가하세요:",
 	couldNotCheck: (host) => `${host}: 검사할 수 없음`,
 	couldNotCheckDescription: (host) =>
@@ -513,6 +534,8 @@ const ko: Copy = {
 	proText: "여러 사이트를 검사하고 고객용 보고서가 필요하신가요?",
 	proLink: "Citable Pro 문의하기",
 	handedText: "전달되는 텍스트",
+	checkAgainInClaude: (link, address) =>
+		`변경 사항을 배포한 뒤 Claude에서 다시 검사할 수 있습니다: ${link}를 추가하고 "${address} 다시 검사해 줘"라고 물어보세요.`,
 	passing: "통과",
 	notes: "참고",
 	shareTitle: "점수 공유하기",

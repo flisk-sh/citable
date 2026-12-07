@@ -4,6 +4,7 @@ import { ASSETS } from "./assets.generated";
 import { checkSite, type Report } from "./checks";
 import {
 	clientIp,
+	isAnthropicOutbound,
 	type ProxyMode,
 	RateLimiter,
 	rateKey,
@@ -18,6 +19,7 @@ import { type Fetcher, normalizeTarget, safeFetch } from "./net";
 import { rangeResponse } from "./range";
 import { ICONS, robotsTxt, securityTxt, sitemapXml, webManifest } from "./seo";
 import { SERVER_CARD_PATHS, serverCardJson } from "./server-card";
+import { SITE } from "./site";
 import { aboutPage, badge, EXAMPLES, homePage, reportPage } from "./ui";
 
 export interface AppOptions {
@@ -98,6 +100,13 @@ export function createApp(options: AppOptions = {}) {
 		60 * 60 * 1000,
 	);
 	const mcpLimit = new RateLimiter(120, 60 * 1000);
+	// claude.ai connector calls arrive from a few Anthropic addresses shared by unrelated accounts, so /mcp counts all of
+	// them together under one larger allowance instead of letting them spend each other's per-address one.
+	const connectorMcpLimit = new RateLimiter(10 * 120, 60 * 1000);
+	const connectorCheckLimit = new RateLimiter(
+		20 * (options.checksPerHour ?? 30),
+		60 * 60 * 1000,
+	);
 	const slots = new Slots(options.maxChecks ?? 8);
 	/** The date sitemap.xml gives as lastmod: when this server started. */
 	const startedOn = new Date().toISOString().slice(0, 10);
@@ -123,20 +132,24 @@ export function createApp(options: AppOptions = {}) {
 	const rootOf = (c: Parameters<typeof siteOf>[0]) =>
 		new URL(siteOf(c)).pathname.replace(/\/$/, "");
 
-	const ipOf = (c: { req: { raw: Request }; env: unknown }) => {
+	const addressOf = (c: { req: { raw: Request }; env: unknown }) => {
 		const env = c.env as
 			| { requestIP?: (r: Request) => { address: string } | null }
 			| undefined;
-		return rateKey(
-			clientIp(c.req.raw.headers, env?.requestIP?.(c.req.raw)?.address, proxy),
+		return clientIp(
+			c.req.raw.headers,
+			env?.requestIP?.(c.req.raw)?.address,
+			proxy,
 		);
 	};
+	const ipOf = (c: Parameters<typeof addressOf>[0]) => rateKey(addressOf(c));
 
 	/** A report from the cache, or a new check when the client may run one. */
 	async function report(
 		target: URL,
 		ip: string,
 		fresh: boolean,
+		limiter = checkLimit,
 	): Promise<Report | { error: string; status: number }> {
 		const key = target.href;
 		const shared = sharedCache();
@@ -164,12 +177,17 @@ export function createApp(options: AppOptions = {}) {
 			const shared = await pending;
 			if (shared) return shared;
 		}
-		const wait = checkLimit.hit(ip);
-		if (wait > 0)
+		const wait = limiter.hit(ip);
+		if (wait > 0) {
+			const later = `Try again in ${Math.ceil(wait / 60)} minutes.`;
 			return {
-				error: `Too many checks from your address. Try again in ${Math.ceil(wait / 60)} minutes.`,
+				error:
+					limiter === connectorCheckLimit
+						? `Citable has reached its limit for new checks. ${later}${fresh ? " Without fresh: true, a report up to an hour old is returned if there is one." : ""}`
+						: `Too many checks from your address. ${later}`,
 				status: 429,
 			};
+		}
 		const running = slots.run(() => checkSite(target, fetcher));
 		inFlight.set(key, running);
 		try {
@@ -357,7 +375,7 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/llms.txt", (c) => {
 		const base = siteOf(c).replace(/\/$/, "");
 		return c.text(
-			`# Citable\n\n> Checks whether AI answer engines (ChatGPT, Claude, Perplexity, Google AI Overviews) can crawl, read and cite a web page, and how to fix what keeps them out. No signup, no model, nothing stored.\n\n- [Check a site](${base}/example.com): put the address after the domain\n- [JSON API](${base}/api/check?url=example.com): the same report as JSON\n- [MCP server](${base}/mcp): Streamable HTTP, one read-only tool, check_site\n- [About the checker](${base}/about): what it fetches and how\n- [Source](https://github.com/flisk-sh/citable)\n`,
+			`# Citable\n\n> Checks whether AI answer engines (ChatGPT, Claude, Perplexity, Google AI Overviews) can crawl, read and cite a web page, and how to fix what keeps them out. No signup, no model, nothing stored.\n\n- [Check a site](${base}/example.com): put the address after the domain\n- [JSON API](${base}/api/check?url=example.com): the same report as JSON\n- [MCP server](${base}/mcp): Streamable HTTP, one read-only tool, check_site\n- [Add it to Claude](${SITE.connector}): Citable (AI Search Checker) in the Claude connectors directory\n- [About the checker](${base}/about): what it fetches and how\n- [Source](https://github.com/flisk-sh/citable)\n`,
 		);
 	});
 
@@ -429,8 +447,10 @@ export function createApp(options: AppOptions = {}) {
 				status,
 				ms: Date.now() - started,
 			});
-		const ip = ipOf(c);
-		if (mcpLimit.hit(ip) > 0) {
+		const address = addressOf(c);
+		const connector = proxy === "cloudflare" && isAnthropicOutbound(address);
+		const ip = connector ? "anthropic" : rateKey(address);
+		if ((connector ? connectorMcpLimit : mcpLimit).hit(ip) > 0) {
 			count("(rate limited)", 429);
 			return c.json(
 				{
@@ -493,7 +513,12 @@ export function createApp(options: AppOptions = {}) {
 					return {
 						error: `"${url}" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.`,
 					};
-				const result = await report(target, ip, fresh);
+				const result = await report(
+					target,
+					ip,
+					fresh,
+					connector ? connectorCheckLimit : checkLimit,
+				);
 				if (!("checks" in result)) {
 					if (result.status === 429) count("(check limited)", 429);
 					return { error: result.error };

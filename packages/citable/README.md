@@ -6,6 +6,8 @@
 npx @flisk-sh/citable stripe.com
 ```
 
+In Claude, add [Citable (AI Search Checker)](https://claude.ai/directory/connectors/ai-search-checker).
+
 ```
 https://stripe.com/nl  96/100 (grade A)
   Answer engines: 7 of 7 allowed

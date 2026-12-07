@@ -10,6 +10,8 @@ export const SITE = {
 		"Check whether ChatGPT, Claude, Perplexity and Google AI Overviews can crawl, read and cite any page, crawler by crawler, with the fix. Free, no signup.",
 	url: "https://citable.flisk.si/",
 	repo: "https://github.com/flisk-sh/citable",
+	/** The listing in the Claude connectors directory. */
+	connector: "https://claude.ai/directory/connectors/ai-search-checker",
 	lang: "en",
 	locale: "en_US",
 	author: { name: "Flisk", url: "https://flisk.sh" },
@@ -34,6 +36,10 @@ export const SITE = {
 		{
 			q: "Is there an API or MCP server?",
 			a: "Yes: /api/check?url=example.com answers JSON, /badge/example.com.svg is a README badge, and /mcp is an MCP server with one read-only tool, check_site. None needs a key.",
+		},
+		{
+			q: "How do I use it in Claude?",
+			a: 'Add Citable (AI Search Checker) from the Claude connectors directory (claude.ai/directory/connectors/ai-search-checker), then ask "Does ChatGPT see my website example.com?"',
 		},
 		{
 			q: "What is stored?",

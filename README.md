@@ -18,6 +18,27 @@ Citable reads the page the way ChatGPT search, Claude, Perplexity, Google AI Ove
 - **A badge.** `![AI search](https://citable.flisk.si/badge/example.com.svg)`.
 - **No signup, no database, no API key.** The URL is the state. Reports live in memory for an hour, then they are gone.
 
+## Add it to Claude
+
+Add [Citable (AI Search Checker)](https://claude.ai/directory/connectors/ai-search-checker) from the Claude connectors directory, then ask:
+
+- "Does ChatGPT see my website example.com?"
+- "Check the AI visibility of example.com/pricing"
+- "I changed robots.txt on example.com, check it again"
+
+In Claude Code, add the MCP server:
+
+```bash
+claude mcp add --transport http citable https://citable.flisk.si/mcp
+```
+
+Or install the plugin:
+
+```
+/plugin marketplace add flisk-sh/citable
+/plugin install ai-search-checker@flisk-citable
+```
+
 ## GitHub Action
 
 Gate a pull request, or a weekly check, on the score. The job summary shows the table; the job fails below `min-score`.
@@ -62,7 +83,7 @@ Tests: `cd services/app/web && bun test`.
 | `POST /mcp` | MCP (Streamable HTTP, stateless): `check_site` |
 | `GET /about` | What the checker fetches and how |
 
-Settings, all optional: `PORT`, `CITABLE_PUBLIC_URL`, `CITABLE_PROXY` (`none`, `last-forwarded` for Render, `cloudflare`), `CITABLE_CHECKS_PER_HOUR` (30 new checks per address; cached reports are free), `CITABLE_MAX_CHECKS` (8 at once). See the header of [`services/app/web/src/index.ts`](services/app/web/src/index.ts).
+Settings, all optional: `PORT`, `CITABLE_PUBLIC_URL`, `CITABLE_PROXY` (`none`, `last-forwarded` for Render, `cloudflare`), `CITABLE_CHECKS_PER_HOUR` (30 new checks per address; cached reports are free. In `cloudflare` mode, `/mcp` calls from Anthropic's outbound IPv4 ranges, which claude.ai connectors use, share one bucket of 20 times as many), `CITABLE_MAX_CHECKS` (8 at once). See the header of [`services/app/web/src/index.ts`](services/app/web/src/index.ts).
 
 ## How a check works
 
