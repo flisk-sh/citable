@@ -242,6 +242,16 @@ function notRead(report: Report): string {
 	].join("\n");
 }
 
+/** The numbers of the steps still to do or partly done, for the anonymous counts. */
+export function openSteps(report: Report): string {
+	const page = report.page;
+	if (!page) return "";
+	const open = STEPS.flatMap(([, step], i) =>
+		unfinished(step(report, page)[0]) ? [i + 1] : [],
+	);
+	return open.join(",") || "none";
+}
+
 export function journey(
 	report: Report,
 	fresh = false,

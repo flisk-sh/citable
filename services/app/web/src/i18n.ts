@@ -181,7 +181,7 @@ const en: Copy = {
 	addressLabel: "Site address",
 	check: "Check",
 	footerNote:
-		"reads pages the way an AI crawler does: no JavaScript, no model, nothing stored.",
+		"reads pages the way an AI crawler does: no JavaScript, no model, no page saved.",
 	footerOpen: "Open source",
 	footerBuilt: "built and run with",
 	footerAbout: "About the checker",
@@ -192,7 +192,7 @@ const en: Copy = {
 	h1After: " your site?",
 	lede: (host) =>
 		`Put <b>${host}/</b> in front of any address. Citable reads your page like AI crawlers do and tells you what keeps it out of their answers, with the fix.`,
-	note: "<b>●</b> Free score in seconds · No signup · Nothing stored",
+	note: "<b>●</b> Free score in seconds · No signup · No page saved",
 	tryLabel: "Try",
 	enginesLabel: "Checked crawler by crawler for",
 	sample: {
@@ -350,7 +350,7 @@ const en: Copy = {
 	aboutH1: "How the checker works",
 	aboutBody: (base) => [
 		`For each check, Citable fetches at most four addresses from the site: the page, <code>/robots.txt</code>, <code>/llms.txt</code> and the sitemap. It identifies itself as <code>CitableBot/1.0 (+${base}/about)</code>, sends only GET requests, follows at most five redirects, reads at most 2 MB, and only reaches public addresses on ports 80 and 443.`,
-		`A report is kept in memory for an hour so a shared link does not fetch the site again, then forgotten. Nothing is stored on disk; there is no database and no account.`,
+		`A report is kept in memory for an hour so a shared link does not fetch the site again, then forgotten. Nothing is stored on disk; there is no database and no account. For checks made from an AI assistant, anonymous counts are kept (whether it worked, a score range, which steps are open), never the address.`,
 		`Robots rules are read as RFC 9309 says: the group that names a crawler, else the <code>*</code> group, and the longest matching rule. Citable does not pretend to be another crawler, so a firewall that blocks some user agents may treat the real ones differently.`,
 	],
 	aboutQuestions: "Questions",
@@ -385,7 +385,7 @@ const ko: Copy = {
 		},
 		{
 			q: "무엇이 저장되나요?",
-			a: "디스크에는 아무것도 저장하지 않습니다. 공유 링크가 사이트를 다시 가져오지 않도록 리포트를 한 시간 동안 메모리에만 두었다가 잊어버립니다.",
+			a: "디스크에는 아무것도 저장하지 않습니다. 공유 링크가 사이트를 다시 가져오지 않도록 리포트를 한 시간 동안 메모리에만 두었다가 잊어버립니다. AI 어시스턴트에서 실행한 검사는 익명 통계(성공 여부, 점수 구간, 남은 단계)만 남기며 주소는 남기지 않습니다.",
 		},
 	],
 	navHow: "작동 방식",
@@ -393,7 +393,7 @@ const ko: Copy = {
 	addressLabel: "사이트 주소",
 	check: "검사",
 	footerNote:
-		"AI 크롤러처럼 페이지를 읽습니다: JavaScript 없이, 모델 없이, 아무것도 저장하지 않고.",
+		"AI 크롤러처럼 페이지를 읽습니다: JavaScript 없이, 모델 없이, 페이지를 저장하지 않고.",
 	footerOpen: "오픈 소스",
 	footerBuilt: "제작 및 운영:",
 	footerAbout: "검사기 소개",
@@ -404,7 +404,7 @@ const ko: Copy = {
 	h1After: "할 수 있을까요?",
 	lede: (host) =>
 		`어떤 주소든 앞에 <b>${host}/</b>를 붙이세요. Citable이 AI 크롤러처럼 페이지를 읽고, 답변에서 빠지는 이유와 해결 방법을 알려 드립니다.`,
-	note: "<b>●</b> 몇 초 만에 무료 점수 · 가입 불필요 · 저장 없음",
+	note: "<b>●</b> 몇 초 만에 무료 점수 · 가입 불필요 · 페이지 저장 없음",
 	tryLabel: "예시",
 	enginesLabel: "크롤러별로 확인하는 대상:",
 	sample: {
@@ -562,7 +562,7 @@ const ko: Copy = {
 	aboutH1: "검사기는 이렇게 작동합니다",
 	aboutBody: (base) => [
 		`검사 한 번마다 Citable은 사이트에서 최대 네 개의 주소를 가져옵니다: 해당 페이지, <code>/robots.txt</code>, <code>/llms.txt</code>, 사이트맵. <code>CitableBot/1.0 (+${base}/about)</code> 으로 자신을 밝히고, GET 요청만 보내며, 리다이렉트는 최대 다섯 번 따라가고, 최대 2MB까지 읽고, 80번과 443번 포트의 공개 주소에만 접근합니다.`,
-		`리포트는 공유 링크가 사이트를 다시 가져오지 않도록 한 시간 동안 메모리에 보관했다가 잊어버립니다. 디스크에는 아무것도 저장하지 않으며 데이터베이스도 계정도 없습니다.`,
+		`리포트는 공유 링크가 사이트를 다시 가져오지 않도록 한 시간 동안 메모리에 보관했다가 잊어버립니다. 디스크에는 아무것도 저장하지 않으며 데이터베이스도 계정도 없습니다. AI 어시스턴트에서 실행한 검사는 익명 통계(성공 여부, 점수 구간, 남은 단계)만 남기며 주소는 남기지 않습니다.`,
 		`robots 규칙은 RFC 9309에 따라 읽습니다: 크롤러를 지정한 그룹, 없으면 <code>*</code> 그룹, 그리고 가장 길게 일치하는 규칙. Citable은 다른 크롤러인 척하지 않으므로, 일부 user agent를 막는 방화벽은 실제 크롤러를 다르게 취급할 수 있습니다.`,
 	],
 	aboutQuestions: "자주 묻는 질문",
