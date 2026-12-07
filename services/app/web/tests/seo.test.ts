@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { createApp } from "../src/app";
 import { ASSETS } from "../src/assets.generated";
+import { CHECK_SITE_TOOL } from "../src/mcp";
 import { ICONS } from "../src/seo";
+import { serverCard } from "../src/server-card";
 import { SITE } from "../src/site";
 import { VIDEO } from "../src/video.generated";
 import { fakeFetcher, goodSite } from "./fixtures";
@@ -185,5 +187,38 @@ describe("MCP Server Card", () => {
 		const card = await (await app.request(paths[0])).json();
 		expect(card.title).toBe(info.title);
 		expect(card.version).toBe(info.version);
+	});
+});
+
+describe("the Claude directory listing", () => {
+	it.each(["/", "/ko", "/llms.txt"])("is linked from %s", async (path) => {
+		expect(await page(path)).toContain(SITE.connector);
+	});
+});
+
+describe("search words", () => {
+	it("are in the tool description and the server card", async () => {
+		for (const word of ["AI visibility", "AI SEO", "llms.txt", "sitemap"])
+			expect(CHECK_SITE_TOOL.description).toContain(word);
+		expect(serverCard().description).toStartWith("AI visibility check");
+		expect(serverCard().description.length).toBeLessThanOrEqual(100);
+	});
+});
+
+describe("server.json for the MCP Registry", () => {
+	it("says what the server card says", async () => {
+		const registry = await Bun.file(
+			new URL("../../../../server.json", import.meta.url),
+		).json();
+		const card = serverCard();
+		for (const key of [
+			"name",
+			"title",
+			"description",
+			"version",
+			"websiteUrl",
+			"remotes",
+		] as const)
+			expect(registry[key]).toEqual(card[key]);
 	});
 });

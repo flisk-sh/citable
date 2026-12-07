@@ -220,6 +220,9 @@ function unreachable(report: Report): string {
 	return `${report.host} could not be read: ${why}. Nothing was scored.`;
 }
 
+const RECHECK_AFTER_CHANGE =
+	"After a change, check_site with fresh: true reads the site again.";
+
 /** The page answered something other than 200, so there is nothing to show or score. */
 function notRead(report: Report): string {
 	const status = report.partial as number;
@@ -230,10 +233,12 @@ function notRead(report: Report): string {
 			`${report.host}: the site refused Citable's crawler (${status}), so the page was never read. AI crawlers may be refused too.`,
 			letsIn(report),
 			`What to change: ${byId(report, "indexable").fix}`,
+			RECHECK_AFTER_CHANGE,
 		].join("\n");
 	return [
 		`${report.host}: the page answers ${status}, and crawlers keep only pages that answer 200. Check the address.`,
 		letsIn(report),
+		RECHECK_AFTER_CHANGE,
 	].join("\n");
 }
 
@@ -303,6 +308,10 @@ export function journey(
 		out.push(
 			"Being readable is not the same as being recommended: this check cannot see whether an engine cites or mentions the site.",
 		);
+		if (states.every((s) => s === "done"))
+			out.push(
+				"A redesign, a move to another host or an edit to robots.txt can shut crawlers out again; check_site with fresh: true reads robots.txt and the page again (it cannot see a firewall that blocks only AI crawlers).",
+			);
 		if (page.more.length)
 			out.push(
 				`Other pages in the sitemap, each its own check: ${page.more.join(" ")}`,

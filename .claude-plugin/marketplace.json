@@ -1,6 +1,6 @@
 {
   "name": "flisk-citable",
-  "description": "Flisk's Citable plugin: get your website found and quoted by ChatGPT, Claude and Perplexity.",
+  "description": "Flisk's Citable plugin. Check your AI visibility: can ChatGPT, Claude and Perplexity read your website? A score out of 100 and a fix for each problem. Free, no account.",
   "owner": {
     "name": "Flisk",
     "url": "https://flisk.sh"
@@ -9,7 +9,7 @@
     {
       "name": "ai-search-checker",
       "source": "./plugins/ai-search-checker",
-      "description": "Get your website found and quoted by ChatGPT, Claude and Perplexity. A score out of 100 and a fix for each problem. Free, no account."
+      "description": "Check your AI visibility: can ChatGPT, Claude and Perplexity read your website? A score out of 100 and a fix for each problem. Free, no account."
     }
   ]
 }

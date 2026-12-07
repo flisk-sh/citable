@@ -98,7 +98,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:28px 0 48px;col
 .fix strong{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);margin-bottom:4px}
 details{margin-top:10px;font-size:14px;color:var(--muted)}summary{cursor:pointer;font-weight:600;width:max-content}summary:hover{color:var(--fg)}
 details ul{margin:8px 0 0;padding:10px 14px 10px 30px;background:var(--sunk);border-radius:10px;font:13px/1.7 var(--mono);word-break:break-word}
-.cta{margin-top:44px;border-radius:20px;padding:28px;background:var(--fg);color:var(--bg)}.cta h3{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}.cta p{margin:0 0 18px;opacity:.75}
+.cta{margin-top:44px;border-radius:20px;padding:28px;background:var(--fg);color:var(--bg)}.cta h3{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}.cta p{margin:0 0 18px;opacity:.75}.cta p.back{margin:14px 0 0}.cta p.back a{color:inherit}
 .cta .row{display:flex;gap:10px;flex-wrap:wrap}.cta .btn{display:inline-block;padding:11px 18px;border-radius:10px;font-weight:650;text-decoration:none;background:var(--bg);color:var(--fg)}.cta .btn:hover{background:var(--accent);color:var(--accent-fg)}
 .share{margin-top:44px;padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}.share h3{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}.share>p{margin:0 0 18px;color:var(--muted);font-size:14px}.share ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.share a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);text-decoration:none;font-weight:600;font-size:15px}.share a:hover{border-color:var(--fg);background:var(--sunk)}.share a i{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font:700 13px/1 var(--mono);font-style:normal;color:#fff}.share a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cta details{color:inherit;opacity:.85}.cta pre{background:color-mix(in srgb,var(--bg) 10%,transparent);border-radius:10px;padding:12px;font:12px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;margin:8px 0 0}
@@ -305,6 +305,8 @@ ${sample(new URL(publicUrl).host, lang)}
 <section class="block"><p class="kicker">${c.checksKicker}</p><h2>${c.checksTitle}</h2><p class="sub">${c.checksSub}</p>
 <div class="grid">${c.checks.map(([t, d], n) => `<div class="tile" style="--w:${CHECK_WEIGHTS[n] * 4}"><span class="w">${CHECK_WEIGHTS[n]}</span><b>${t}</b><p>${d}</p></div>`).join("")}</div></section>
 <section class="block narrow"><p class="kicker">${c.mcpKicker}</p><h2>${c.mcpTitle}</h2><p class="sub">${c.mcpSub}</p>
+<p><a href="${SITE.connector}" rel="noopener" target="_blank"><b>${c.mcpConnect}</b></a></p>
+<ul>${c.mcpPrompts.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
 <pre class="term"><s>$</s> claude mcp add --transport http citable ${esc(base)}/mcp</pre>
 <p class="note">${c.mcpAdd} <a href="https://claude.ai/customize/connectors" rel="noopener" target="_blank">Claude</a> · <a href="https://chatgpt.com/#settings/Connectors" rel="noopener" target="_blank">ChatGPT</a></p></section></div>`,
 	);
@@ -452,6 +454,8 @@ export function reportPage(
 	const root = rootOf(publicUrl);
 	const target = new URL(report.url);
 	const path = `${report.host}${target.pathname.replace(/^\/$/, "")}`;
+	// Read before `recheck` writes fresh=1 into the same URL.
+	const address = `${path}${target.search}`;
 	const recheck = target.searchParams;
 	recheck.set("fresh", "1");
 	if (report.error) {
@@ -528,6 +532,7 @@ ${
 	fixes > 0
 		? `<div class="cta"><h3>${t.ctaTitle}</h3><p>${t.ctaText}</p>
 <div class="row"><a class="btn" href="https://chatgpt.com/?q=${q}" rel="noopener" target="_blank">${t.askChatGpt}</a><a class="btn" href="https://claude.ai/new?q=${q}" rel="noopener" target="_blank">${t.askClaude}</a></div>
+<p class="back">${t.checkAgainInClaude(`<a href="${SITE.connector}" rel="noopener" target="_blank">Citable (AI Search Checker)</a>`, esc(address))}</p>
 <details><summary>${t.handedText}</summary><pre>${esc(prompt)}</pre></details></div>`
 		: ""
 }

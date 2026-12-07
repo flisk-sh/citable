@@ -7,7 +7,7 @@ import { journey } from "./journey";
 export const SERVER_INFO = {
 	name: "citable",
 	title: "Citable MCP",
-	version: "1.1.0",
+	version: "1.2.0",
 };
 
 /**
@@ -45,7 +45,7 @@ export const CHECK_SITE_TOOL = {
 	name: "check_site",
 	title: "Get a site found by AI",
 	description:
-		"Use when the user asks whether AI search or chatbots (ChatGPT search, Claude, Perplexity, Google AI Overviews, Copilot) can find, read, cite or link to a website, or how to appear in AI answers, and again after the site changes. Shows what a crawler without JavaScript gets from one public page (title, description, heading, amount of text, structured data), which engines robots.txt lets in, the changes to make in order, and a 0-100 score. It does not tell whether an engine actually cites the site.",
+		'Use when the user asks whether AI search or chatbots (ChatGPT search, Claude, Perplexity, Google AI Overviews, Copilot) can find, read, cite or link to a website, or how to appear in AI answers, and again after the site changes. These are also called AI visibility or AI SEO questions, such as "does ChatGPT see my website?". Shows what a crawler without JavaScript gets from one public page (title, description, heading, amount of text, structured data), which engines robots.txt lets in, the changes to make in order, and a 0-100 score. It also reads llms.txt and the sitemap. It does not tell whether an engine actually cites the site.',
 	inputSchema: {
 		type: "object",
 		properties: {

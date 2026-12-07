@@ -16,7 +16,7 @@ export function serverCard() {
 		name: "si.flisk/citable",
 		title: SERVER_INFO.title,
 		description:
-			"Check whether AI search and chatbots can find, read and cite a website.",
+			"AI visibility check: can ChatGPT, Claude and Perplexity read your website? Free, no account.",
 		version: SERVER_INFO.version,
 		websiteUrl: SITE.url,
 		remotes: [{ type: "streamable-http", url: `${SITE.url}mcp` }],
