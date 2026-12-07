@@ -457,13 +457,13 @@ export function createApp(options: AppOptions = {}) {
 		count(methodOf(body), 200);
 		const answer = await handleMcp(
 			body,
-			async (url) => {
+			async (url, fresh) => {
 				const target = normalizeTarget(url);
 				if (!target)
 					return {
 						error: `"${url}" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.`,
 					};
-				const result = await report(target, ip, false);
+				const result = await report(target, ip, fresh);
 				return "checks" in result ? result : { error: result.error };
 			},
 			isModern(body, headers),

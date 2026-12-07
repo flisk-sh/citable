@@ -798,3 +798,26 @@ it("a report offers Citable Pro by email", async () => {
 		'href="mailto:hello@flisk.sh?subject=Citable%20Pro">Get Citable Pro →</a>',
 	);
 });
+
+describe("MCP re-check", () => {
+	it("reads the site again only when fresh is true", async () => {
+		const calls: string[] = [];
+		const app = createApp({ fetcher: fakeFetcher(goodSite(), calls) });
+		const check = (fresh?: boolean) =>
+			rpc(app, {
+				jsonrpc: "2.0",
+				id: 1,
+				method: "tools/call",
+				params: {
+					name: "check_site",
+					arguments: { url: "acme.example", fresh },
+				},
+			});
+		await check();
+		const first = calls.length;
+		await check();
+		expect(calls.length).toBe(first);
+		await check(true);
+		expect(calls.length).toBeGreaterThan(first);
+	});
+});
