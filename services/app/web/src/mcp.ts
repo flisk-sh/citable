@@ -54,6 +54,11 @@ export const CHECK_SITE_TOOL = {
 				description:
 					"A domain or page address, for example example.com or https://example.com/pricing",
 			},
+			fresh: {
+				type: "boolean",
+				description:
+					"Set to true to check again after the site changed. Without it, a report up to an hour old may be returned.",
+			},
 		},
 		required: ["url"],
 	},
@@ -102,6 +107,7 @@ export function summarize(report: Report): string {
 	if (report.error) return `Could not read ${report.url}: ${report.error}.`;
 	const lines = [
 		`${report.finalUrl}: ${report.score}/100 (grade ${report.grade}) for AI search.`,
+		`Checked at ${report.checkedAt}. After a fix, call check_site again with fresh: true.`,
 		"",
 	];
 	for (const c of report.checks) {
@@ -114,7 +120,10 @@ export function summarize(report: Report): string {
 	return lines.join("\n");
 }
 
-export type CheckFn = (url: string) => Promise<Report | { error: string }>;
+export type CheckFn = (
+	url: string,
+	fresh: boolean,
+) => Promise<Report | { error: string }>;
 
 /** The HTTP headers a 2026-07-28 client repeats from the message, so a proxy can route without reading the body. */
 export interface McpHeaders {
@@ -294,8 +303,8 @@ async function handleOne(
 					},
 				};
 			}
-			const url = (params.arguments as Record<string, unknown> | undefined)
-				?.url;
+			const args = params.arguments as Record<string, unknown> | undefined;
+			const url = args?.url;
 			if (typeof url !== "string" || !url.trim()) {
 				return ok({
 					content: [
@@ -304,7 +313,7 @@ async function handleOne(
 					isError: true,
 				});
 			}
-			const report = await check(url);
+			const report = await check(url, args?.fresh === true);
 			if (!("checks" in report))
 				return ok({
 					content: [{ type: "text", text: report.error }],
