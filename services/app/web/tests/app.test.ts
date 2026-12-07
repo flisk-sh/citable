@@ -233,7 +233,7 @@ describe("pages", () => {
 	});
 
 	it("keeps what a site sends short, and reports other than the examples out of search", async () => {
-		const long = "B".repeat(100_000);
+		const long = "B".repeat(50_000);
 		const site = goodSite();
 		site["https://acme.example/"] = {
 			status: 200,
@@ -604,9 +604,10 @@ describe("MCP", () => {
 				params: { name: "check_site", arguments: { url: "down.example" } },
 			})
 		).json()) as {
-			result: { isError: boolean; structuredContent: { error?: string } };
+			result: { isError: boolean; content: { text: string }[] };
 		};
-		expect(call.result.structuredContent.error).toBeTruthy();
+		expect(call.result.content[0].text).toContain("down.example");
+		expect(call.result).not.toHaveProperty("structuredContent");
 		expect(call.result.isError).toBe(false);
 	});
 
@@ -732,14 +733,88 @@ it("tells a caller what a valid address looks like", async () => {
 		jsonrpc: "2.0",
 		id: 7,
 		method: "tools/call",
-		params: { name: "check_site", arguments: { url: "localhost" } },
+		params: { name: "check_site", arguments: { url: "acme" } },
 	});
 	const call = (await response.json()) as {
 		result: { content: { text: string }[] };
 	};
 	expect(call.result.content[0].text).toBe(
-		'"localhost" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.',
+		'"acme" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.',
 	);
+});
+
+it("says a site on the caller's own machine cannot be read, without fetching", async () => {
+	const calls: string[] = [];
+	for (const url of ["localhost:3000", "http://127.0.0.1:5173/", "app.test"]) {
+		const response = await rpc(make(calls), {
+			jsonrpc: "2.0",
+			id: 8,
+			method: "tools/call",
+			params: { name: "check_site", arguments: { url } },
+		});
+		const call = (await response.json()) as {
+			result: { isError: boolean; content: { text: string }[] };
+		};
+		expect(call.result.isError).toBe(true);
+		expect(call.result.content[0].text).toContain("public sites only");
+	}
+	expect(calls).toEqual([]);
+});
+
+it("runs one check per request, however many calls a batch holds", async () => {
+	const calls: string[] = [];
+	const call = (id: number, url: string) => ({
+		jsonrpc: "2.0",
+		id,
+		method: "tools/call",
+		params: { name: "check_site", arguments: { url } },
+	});
+	const answers = (await (
+		await rpc(make(calls), [call(1, "acme.example"), call(2, "other.example")])
+	).json()) as { id: number; error?: { message: string } }[];
+	expect(answers[1].error?.message).toBe("Send one tools/call per request");
+	expect(calls.some((u) => u.includes("other.example"))).toBe(false);
+	const long = (await (
+		await rpc(
+			make(),
+			Array.from({ length: 21 }, (_, i) => call(i, "a.example")),
+		)
+	).json()) as { error: { message: string } };
+	expect(long.error.message).toBe("Batch too large");
+});
+
+it("counts re-checks and refused checks apart from requests", async () => {
+	const points: McpPoint[] = [];
+	const app = createApp({
+		fetcher: fakeFetcher(goodSite()),
+		checksPerHour: 1,
+		mcpMetrics: (p) => points.push(p),
+	});
+	const call = (fresh: boolean) =>
+		rpc(app, {
+			jsonrpc: "2.0",
+			id: 1,
+			method: "tools/call",
+			params: { name: "check_site", arguments: { url: "acme.example", fresh } },
+		});
+	await call(true);
+	await call(true);
+	expect(points.map((p) => p.method)).toEqual([
+		"tools/call",
+		"(recheck)",
+		"tools/call",
+		"(check limited)",
+	]);
+});
+
+it("refuses a request body far larger than any check", async () => {
+	const res = await rpc(make(), {
+		jsonrpc: "2.0",
+		id: 1,
+		method: "ping",
+		params: { pad: "x".repeat(40_000) },
+	});
+	expect(res.status).toBe(413);
 });
 
 it("rejects an invalid IPv6 target before fetching", async () => {

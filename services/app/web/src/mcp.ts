@@ -1,13 +1,13 @@
 // A read-only MCP server over Streamable HTTP with one tool, check_site. Stateless and answered with plain JSON (no
 // event stream), which the transport allows, so there is no session to keep.
 import type { Report } from "./checks";
-import { fixPrompt } from "./ui";
+import { journey } from "./journey";
 
 /** What `initialize` answers; the MCP Server Card at /.well-known repeats the title and version. */
 export const SERVER_INFO = {
 	name: "citable",
 	title: "Citable MCP",
-	version: "1.0.0",
+	version: "1.1.0",
 };
 
 /**
@@ -39,13 +39,13 @@ interface JsonRpcRequest {
  * leads with the question a person asks, not with the checks. `initialize` and `server/discover` both send it.
  */
 export const MCP_INSTRUCTIONS =
-	"Use check_site whenever someone asks whether AI answer engines (ChatGPT, Claude, Perplexity, Google AI Overviews, Copilot) can find, read, cite, link to or show their website in AI answers, or whether they appear when people ask an AI about their product, and after changing robots.txt, meta tags, schema.org markup, canonical URLs, sitemap.xml, llms.txt or the server-rendered HTML. Citable never calls a model: the report gives a 0-100 score with a fix for each problem, ready to hand back to the user.";
+	"Use check_site when someone asks whether ChatGPT, Claude, Perplexity, Google AI Overviews or Copilot can find, read, quote or link to their website, what an AI crawler gets from a page, or how to show up in AI answers; and again, with fresh: true, after changes to robots.txt, meta tags, schema.org markup, canonical URLs, sitemap.xml, llms.txt or the server-rendered HTML. The result shows what a crawler without JavaScript receives, which engines robots.txt lets in, and the changes in order. It reads one public page per call, never calls a model, and cannot tell whether an engine actually cites the site.";
 
 export const CHECK_SITE_TOOL = {
 	name: "check_site",
 	title: "Get a site found by AI",
 	description:
-		"Use when the user asks whether AI search or chatbots (ChatGPT search, Claude, Perplexity, Google AI Overviews, Copilot) can find, read, cite or link to a website, or how to appear in AI answers — and after changing robots.txt, meta tags, schema.org, canonical URLs, sitemap, llms.txt or page markup. Checks whether those crawlers can get in, read the page without JavaScript, and find the title, headings, structured data, canonical, sitemap and llms.txt, plus response time. Returns a 0-100 score and a fix for each problem.",
+		"Use when the user asks whether AI search or chatbots (ChatGPT search, Claude, Perplexity, Google AI Overviews, Copilot) can find, read, cite or link to a website, or how to appear in AI answers, and again after the site changes. Shows what a crawler without JavaScript gets from one public page (title, description, heading, amount of text, structured data), which engines robots.txt lets in, the changes to make in order, and a 0-100 score. It does not tell whether an engine actually cites the site.",
 	inputSchema: {
 		type: "object",
 		properties: {
@@ -68,23 +68,6 @@ export const CHECK_SITE_TOOL = {
 		openWorldHint: true,
 	},
 };
-
-export function summarize(report: Report): string {
-	if (report.error) return `Could not read ${report.url}: ${report.error}.`;
-	const lines = [
-		`${report.finalUrl}: ${report.score}/100 (grade ${report.grade}) for AI search.`,
-		`Checked at ${report.checkedAt}. After a fix, call check_site again with fresh: true.`,
-		"",
-	];
-	for (const c of report.checks) {
-		lines.push(
-			`[${c.status}] ${c.title}${c.max ? ` (${Math.round(c.points)}/${c.max})` : ""}: ${c.summary}`,
-		);
-		if (c.fix && c.status !== "pass")
-			lines.push(`  Fix: ${c.fix.replace(/\n/g, "\n  ")}`);
-	}
-	return lines.join("\n");
-}
 
 export type CheckFn = (
 	url: string,
@@ -153,6 +136,15 @@ export function versionError(
 	return undefined;
 }
 
+/** A batch is a few handshake messages at most; each check costs CPU and fetches out of one Worker request. */
+const MAX_BATCH = 20;
+
+const invalid = (id: JsonRpcRequest["id"], message: string) => ({
+	jsonrpc: "2.0",
+	id: id ?? null,
+	error: { code: -32600, message },
+});
+
 /** Answers one JSON-RPC message (or a batch); undefined when nothing is to be sent back (notifications). */
 export async function handleMcp(
 	body: unknown,
@@ -160,9 +152,16 @@ export async function handleMcp(
 	modern = false,
 ): Promise<unknown> {
 	if (Array.isArray(body)) {
+		if (body.length > MAX_BATCH) return invalid(null, "Batch too large");
+		let calls = 0;
 		const answers = (
 			await Promise.all(
-				body.map((m) => handleOne(m as JsonRpcRequest, check, false)),
+				body.map((m) => {
+					const message = m as JsonRpcRequest;
+					return message?.method === "tools/call" && calls++ > 0
+						? invalid(message.id, "Send one tools/call per request")
+						: handleOne(message, check, false);
+				}),
 			)
 		).filter((a) => a !== undefined);
 		return answers.length ? answers : undefined;
@@ -261,19 +260,16 @@ async function handleOne(
 					isError: true,
 				});
 			}
-			const report = await check(url, args?.fresh === true);
+			const fresh = args?.fresh === true;
+			const report = await check(url, fresh);
 			if (!("checks" in report))
 				return ok({
 					content: [{ type: "text", text: report.error }],
 					isError: true,
 				});
-			const text = report.error
-				? summarize(report)
-				: `${summarize(report)}\n\n${fixPrompt(report)}`;
 			return ok({
-				content: [{ type: "text", text }],
-				structuredContent: report,
-				// A site the checker could not read is a finished answer (score 0), not a tool failure.
+				content: [{ type: "text", text: journey(report, fresh) }],
+				// A site the checker could not read is a finished answer, not a tool failure.
 				isError: false,
 			});
 		}

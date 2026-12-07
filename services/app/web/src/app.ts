@@ -70,6 +70,13 @@ const STATIC_FILE_EXTENSIONS = new Set([
 	"ico",
 ]);
 
+/** Addresses of the visitor's own machine, which a server on the internet cannot read. */
+const LOCAL_ADDRESS =
+	/^(?:https?:\/\/)?(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\]|[a-z0-9.-]+\.(?:localhost|local|test))(?=[:/?#]|$)/i;
+
+/** A check_site call is a few hundred bytes. */
+const MAX_MCP_BODY = 32_000;
+
 const cacheableReport = (result: Report) =>
 	!result.error && !result.unread?.length;
 
@@ -141,8 +148,11 @@ export function createApp(options: AppOptions = {}) {
 					const hit = await shared.match(key);
 					if (hit) {
 						const parsed = (await hit.json()) as Report;
-						cache.set(key, parsed);
-						return parsed;
+						// An entry written before reports carried `page` cannot be shown: read the site again.
+						if (parsed.page || parsed.partial) {
+							cache.set(key, parsed);
+							return parsed;
+						}
 					}
 				} catch {
 					// Ignore Cache API errors and fall through to a fresh check.
@@ -431,9 +441,24 @@ export function createApp(options: AppOptions = {}) {
 				429,
 			);
 		}
+		const tooLarge = () => {
+			count("(too large)", 413);
+			return c.json(
+				{
+					jsonrpc: "2.0",
+					id: null,
+					error: { code: -32600, message: "Request too large" },
+				},
+				413,
+			);
+		};
+		if (Number(c.req.header("content-length")) > MAX_MCP_BODY)
+			return tooLarge();
 		let body: unknown;
 		try {
-			body = await c.req.json();
+			const raw = await c.req.text();
+			if (raw.length > MAX_MCP_BODY) return tooLarge();
+			body = JSON.parse(raw);
 		} catch {
 			count("(parse error)", 400);
 			return c.json(
@@ -458,13 +483,24 @@ export function createApp(options: AppOptions = {}) {
 		const answer = await handleMcp(
 			body,
 			async (url, fresh) => {
+				if (LOCAL_ADDRESS.test(url.trim()))
+					return {
+						error:
+							"Citable reads public sites only, so it cannot see a site running on your computer. Check the deployed address, or a public preview address.",
+					};
 				const target = normalizeTarget(url);
 				if (!target)
 					return {
 						error: `"${url}" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.`,
 					};
 				const result = await report(target, ip, fresh);
-				return "checks" in result ? result : { error: result.error };
+				if (!("checks" in result)) {
+					if (result.status === 429) count("(check limited)", 429);
+					return { error: result.error };
+				}
+				// A re-check is the journey's last step: how often it happens says whether people get there.
+				if (fresh) count("(recheck)", 200);
+				return result;
 			},
 			isModern(body, headers),
 		);

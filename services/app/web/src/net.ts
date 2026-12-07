@@ -20,6 +20,8 @@ export interface Fetched {
 	ms: number;
 	/** Set when there was no HTTP answer at all: refused address, DNS failure, timeout. */
 	error?: string;
+	/** Set when the body was longer than `maxBytes` and only its start was read. */
+	truncated?: boolean;
 }
 
 export type Fetcher = (url: string, options?: FetchOptions) => Promise<Fetched>;
@@ -258,9 +260,9 @@ export async function safeFetch(
 		response.headers.forEach((value, key) => {
 			headers[key] = value;
 		});
-		let body: string;
+		let read: { body: string; truncated: boolean };
 		try {
-			body = await readLimited(response, maxBytes);
+			read = await readLimited(response, maxBytes);
 		} catch {
 			return failed(
 				`no complete answer within ${timeoutMs / 1000} seconds`,
@@ -272,8 +274,9 @@ export async function safeFetch(
 			finalUrl: current.href,
 			status: response.status,
 			headers,
-			body,
+			body: read.body,
 			ms,
+			...(read.truncated && { truncated: true }),
 		};
 	}
 	return failed(`more than ${maxRedirects} redirects`, current.href);
@@ -282,8 +285,8 @@ export async function safeFetch(
 async function readLimited(
 	response: Response,
 	maxBytes: number,
-): Promise<string> {
-	if (!response.body) return "";
+): Promise<{ body: string; truncated: boolean }> {
+	if (!response.body) return { body: "", truncated: false };
 	const reader = response.body.getReader();
 	const chunks: Uint8Array[] = [];
 	let total = 0;
@@ -293,8 +296,12 @@ async function readLimited(
 		chunks.push(value);
 		total += value.byteLength;
 	}
-	if (total >= maxBytes) await reader.cancel();
-	return new TextDecoder().decode(Buffer.concat(chunks).subarray(0, maxBytes));
+	const truncated = total >= maxBytes;
+	if (truncated) await reader.cancel();
+	const body = new TextDecoder().decode(
+		Buffer.concat(chunks).subarray(0, maxBytes),
+	);
+	return { body, truncated };
 }
 
 /**

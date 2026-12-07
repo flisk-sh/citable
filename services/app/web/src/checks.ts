@@ -1,9 +1,24 @@
 // The report: what an AI answer engine needs before it can read a page and cite it, checked from the outside the way a
 // crawler sees it. Every check is deterministic (no model) and says how to fix what it finds. All I/O goes through the
 // Fetcher, so tests/checks.test.ts runs whole reports against fixtures.
-import { clip, readPage, schemaTypes } from "./html";
+import {
+	clip,
+	type PageFacts,
+	readPage,
+	schemaTypes,
+	withoutInlineCode,
+} from "./html";
 import type { Fetched, Fetcher } from "./net";
-import { isAllowed, parseRobots, type Robots } from "./robots";
+import {
+	disallowsToKeep,
+	isAllowed,
+	isNamed,
+	parseRobots,
+	type Robots,
+} from "./robots";
+
+/** How much markup is parsed. Parsing is what costs CPU, and a Worker request has 10 ms of it. */
+export const PARSE_MAX_CHARS = 300_000;
 
 export type Status = "pass" | "warn" | "fail" | "info";
 
@@ -26,6 +41,26 @@ export interface CrawlerVerdict {
 	rule?: string;
 }
 
+/** What a crawler that does not run JavaScript got from the page. Only set when it answered 200. */
+export interface PageSummary {
+	title: string;
+	description: string;
+	h1: string;
+	words: number;
+	/** Next to no words and some scripts: the text most likely appears only after JavaScript runs. */
+	shell: boolean;
+	/** Milliseconds to the first byte, one sample. */
+	ms: number;
+	types: string[];
+	/** From a fixed list in html.ts, or "". */
+	platform: string;
+	noindex: boolean;
+	nosnippet: boolean;
+	truncated: boolean;
+	/** Up to three other pages of this host that the sitemap lists. */
+	more: string[];
+}
+
 export interface Report {
 	url: string;
 	finalUrl: string;
@@ -36,6 +71,7 @@ export interface Report {
 	checks: Check[];
 	crawlers: CrawlerVerdict[];
 	error?: string;
+	page?: PageSummary;
 	/** The page's status when it was not 200, so its contents were not checked. */
 	partial?: number;
 	/** Files that gave no answer (timeout, refused, redirects over the limit): not checked, not absent. */
@@ -83,6 +119,78 @@ export function grade(score: number): string {
 	return "F";
 }
 
+/** `s` as an absolute http(s) address, or undefined. A Sitemap: line or a <loc> can hold any text. */
+function webAddress(s: string): string | undefined {
+	try {
+		const url = new URL(s);
+		return url.protocol === "http:" || url.protocol === "https:"
+			? url.href
+			: undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+function directivesOf(page: Fetched, metaRobots: string) {
+	const all =
+		`${metaRobots}, ${page.headers["x-robots-tag"] ?? ""}`.toLowerCase();
+	return {
+		noindex: /\b(noindex|none)\b/.test(all),
+		nosnippet: /\bnosnippet\b|max-snippet\s*:\s*0\b/.test(all),
+	};
+}
+
+function otherPages(sitemap: Fetched, final: URL): string[] {
+	const found = new Set<string>();
+	if (sitemap.status !== 200 || !/<urlset\b/i.test(sitemap.body)) return [];
+	for (const [, loc] of sitemap.body.matchAll(
+		/<loc>\s*([^<\s]{1,300})\s*<\/loc>/g,
+	)) {
+		const address = webAddress(loc.replace(/&amp;/g, "&"));
+		if (!address) continue;
+		const url = new URL(address);
+		if (
+			url.hostname === final.hostname &&
+			url.pathname !== final.pathname &&
+			!url.search &&
+			/^[\w\-.~%/]{1,100}$/.test(url.pathname)
+		)
+			found.add(url.origin + url.pathname);
+		if (found.size === 3) break;
+	}
+	return [...found];
+}
+
+function pageSummary(
+	page: Fetched,
+	facts: PageFacts,
+	types: string[],
+	sitemap: Fetched,
+	final: URL,
+	cut: boolean,
+): PageSummary {
+	return {
+		title: facts.title,
+		description: facts.description,
+		h1: facts.h1.find(Boolean) ?? "",
+		words: facts.words,
+		shell: appShell(facts, cut),
+		ms: page.ms,
+		types,
+		platform: facts.platform,
+		...directivesOf(page, facts.metaRobots),
+		truncated: cut,
+		more: otherPages(sitemap, final),
+	};
+}
+
+/**
+ * Whether the text most likely appears only after JavaScript runs. A short static page with an analytics script is
+ * short, not an app: it takes next to no words, a script and the element an app draws into.
+ */
+const appShell = (facts: PageFacts, truncated: boolean) =>
+	facts.words < 25 && facts.scripts > 0 && facts.mount && !truncated;
+
 const isText = (f: Fetched) =>
 	f.status === 200 && !/text\/html/i.test(f.headers["content-type"] ?? "");
 
@@ -129,14 +237,18 @@ export async function checkSite(
 		timeoutMs: 3000,
 		maxRedirects: 3,
 	});
-	const factsP = readPage(page.status === 200 ? page.body : "");
+	const body = page.status === 200 ? page.body : "";
+	// Only a page too large to parse whole is thinned out first; every other page is read exactly as sent.
+	const markup = body.length > PARSE_MAX_CHARS ? withoutInlineCode(body) : body;
+	const cut = page.truncated === true || markup.length > PARSE_MAX_CHARS;
+	const factsP = readPage(markup.slice(0, PARSE_MAX_CHARS));
 	// robots.txt keeps the longer timeout: a robots.txt that times out reads as "site blocked" for every crawler.
 	const robotsFile = await robotsP;
 	const robotsOk = isText(robotsFile);
 	const robots: Robots = robotsOk
 		? parseRobots(robotsFile.body)
 		: { groups: [], sitemaps: [] };
-	const declared = robots.sitemaps[0];
+	const declared = robots.sitemaps.map(webAddress).find(Boolean);
 	const declaredP =
 		!declared || declared === defaultSitemap
 			? null
@@ -193,12 +305,13 @@ export async function checkSite(
 					max,
 					summary: `Not checked: the page answered ${page.status}.`,
 				};
+	const schema = schemaTypes(facts.jsonLd);
 	const checks: Check[] = [
-		crawlerCheck(crawlers, robotsFile, robotsDown),
+		crawlerCheck(crawlers, robotsFile, robotsDown, robots, path),
 		trainingCheck(crawlers),
 		indexableCheck(page, facts.metaRobots, final),
 		ofPage(
-			() => contentCheck(facts.words, facts.scripts, page.status),
+			() => contentCheck(facts.words, appShell(facts, cut), cut),
 			"content",
 			"Readable without JavaScript",
 			15,
@@ -210,7 +323,7 @@ export async function checkSite(
 			10,
 		),
 		ofPage(
-			() => structuredDataCheck(facts.jsonLd),
+			() => structuredDataCheck(schema),
 			"structured-data",
 			"Structured data (schema.org)",
 			10,
@@ -227,7 +340,7 @@ export async function checkSite(
 			"Canonical address",
 			5,
 		),
-		sitemapCheck(sitemap, robots.sitemaps.length > 0),
+		sitemapCheck(sitemap, declared !== undefined),
 		llmsCheck(llms),
 		speedCheck(page.ms),
 	];
@@ -238,15 +351,63 @@ export async function checkSite(
 		grade: grade(score),
 		checks,
 		crawlers,
-		...(read ? {} : { partial: page.status }),
+		...(read
+			? { page: pageSummary(page, facts, schema.types, sitemap, final, cut) }
+			: { partial: page.status }),
 		...(unread.length ? { unread } : {}),
 	};
+}
+
+export const list = (items: string[]) =>
+	items.length < 2
+		? items.join("")
+		: `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+
+/** The edit that lets the blocked answer crawlers in without opening anything else the site keeps closed. */
+function robotsFix(
+	robots: Robots,
+	blocked: CrawlerVerdict[],
+	answers: number,
+	path: string,
+): string {
+	const tokens = blocked.map((c) => c.token);
+	const rules = new Set(blocked.map((c) => c.rule));
+	// One line in the * group keeps everyone off, Google too: that is a line to remove, not a group to add.
+	if (
+		blocked.length === answers &&
+		rules.size === 1 &&
+		!tokens.some((t) => isNamed(robots, t))
+	) {
+		const rule = clip(String(blocked[0].rule), 80);
+		const staging =
+			rule === "Disallow: /" ? " (often left over from a staging copy)" : "";
+		return `Every crawler, Google too, is kept off this page by "${rule}" under "User-agent: *". If the page should be found, delete that line${staging}. Training crawlers then get in as well; give them their own group to keep them out.`;
+	}
+	const named = tokens.filter((t) => isNamed(robots, t));
+	const { keep, more } = disallowsToKeep(robots, tokens, path);
+	const first = named.length
+		? `First take ${list(named)} out of the groups that name ${named.length === 1 ? "it" : "them"} now, and delete a group left with no name. Then add this group:`
+		: keep.length
+			? "Add this group. A crawler with its own group stops reading the * group, so it repeats what must stay closed:"
+			: "Add this group:";
+	return [
+		first,
+		...tokens.map((t) => `User-agent: ${t}`),
+		...keep.map((p) => `Disallow: ${p}`),
+		"Allow: /",
+		...(more
+			? ["Copy into it the other Disallow lines that should stay."]
+			: []),
+		"Training crawlers (GPTBot, ClaudeBot, Google-Extended) are separate names: they can stay blocked.",
+	].join("\n");
 }
 
 function crawlerCheck(
 	crawlers: CrawlerVerdict[],
 	robotsFile: Fetched,
 	robotsDown: boolean,
+	robots: Robots,
+	path: string,
 ): Check {
 	const answers = crawlers.filter((c) => c.role === "answers");
 	const blocked = answers.filter((c) => !c.allowed);
@@ -289,7 +450,7 @@ function crawlerCheck(
 		points,
 		max,
 		summary: `${blocked.map((c) => c.token).join(", ")} ${blocked.length === 1 ? "is" : "are"} blocked, so ${blocked.length === 1 ? "that engine" : "those engines"} cannot read this page to cite it.`,
-		fix: `In robots.txt, add a group that allows them, for example:\nUser-agent: ${blocked[0].token}\nAllow: /\nTraining crawlers (GPTBot, ClaudeBot, Google-Extended) are separate tokens: you can keep those blocked.`,
+		fix: robotsFix(robots, blocked, answers.length, path),
 		details,
 	};
 }
@@ -316,14 +477,25 @@ function trainingCheck(crawlers: CrawlerVerdict[]): Check {
 function indexableCheck(page: Fetched, metaRobots: string, final: URL): Check {
 	const max = 15;
 	const header = page.headers["x-robots-tag"] ?? "";
-	const directives = `${metaRobots}, ${header}`.toLowerCase();
 	const details = [
 		`status ${page.status}`,
 		`meta robots: ${clip(metaRobots) || "none"}`,
 		`X-Robots-Tag: ${clip(header) || "none"}`,
 		`${final.protocol === "https:" ? "HTTPS" : "plain HTTP"}`,
 	];
-	if (page.status === 401 || page.status === 403 || page.status === 429) {
+	if (page.status === 401) {
+		return {
+			id: "indexable",
+			title: "The page can be indexed and quoted",
+			status: "fail",
+			points: 0,
+			max,
+			summary: "The page asks for a password (401), so no crawler can read it.",
+			fix: "Check the public address. A page behind a login is never cited.",
+			details,
+		};
+	}
+	if (page.status === 403 || page.status === 429) {
 		return {
 			id: "indexable",
 			title: "The page can be indexed and quoted",
@@ -331,7 +503,7 @@ function indexableCheck(page: Fetched, metaRobots: string, final: URL): Check {
 			points: 0,
 			max,
 			summary: `The site refused Citable's crawler with ${page.status}. Bot protection that refuses unknown crawlers often refuses AI crawlers too, and they cannot cite a page they cannot read.`,
-			fix: "In your firewall or bot protection (Cloudflare, Vercel, Akamai and others have a setting for it), let verified AI search crawlers through: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot. Then check again.",
+			fix: "In your firewall or bot protection (Cloudflare, Vercel, Akamai and others have a setting for it), let verified AI search crawlers through: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot. Citable itself may still be refused afterwards; your server logs show whether those crawlers get through.",
 			details,
 		};
 	}
@@ -347,7 +519,8 @@ function indexableCheck(page: Fetched, metaRobots: string, final: URL): Check {
 			details,
 		};
 	}
-	if (/\b(noindex|none)\b/.test(directives)) {
+	const { noindex, nosnippet } = directivesOf(page, metaRobots);
+	if (noindex) {
 		return {
 			id: "indexable",
 			title: "The page can be indexed and quoted",
@@ -360,7 +533,7 @@ function indexableCheck(page: Fetched, metaRobots: string, final: URL): Check {
 			details,
 		};
 	}
-	if (/\bnosnippet\b|max-snippet\s*:\s*0\b/.test(directives)) {
+	if (nosnippet) {
 		return {
 			id: "indexable",
 			title: "The page can be indexed and quoted",
@@ -396,10 +569,10 @@ function indexableCheck(page: Fetched, metaRobots: string, final: URL): Check {
 	};
 }
 
-function contentCheck(words: number, scripts: number, status: number): Check {
+function contentCheck(words: number, shell: boolean, cut: boolean): Check {
 	const max = 15;
 	const summaryBase = `The HTML the server sends has ${words} words of readable text.`;
-	if (status === 200 && words >= 250) {
+	if (words >= 250) {
 		return {
 			id: "content",
 			title: "Readable without JavaScript",
@@ -409,8 +582,20 @@ function contentCheck(words: number, scripts: number, status: number): Check {
 			summary: summaryBase,
 		};
 	}
-	const fix =
-		"Most AI crawlers (GPTBot, ClaudeBot, PerplexityBot) do not run JavaScript. Render the main content on the server: server-side rendering or static generation (Next.js, Astro, Nuxt, SvelteKit all do it), or prerender the page.";
+	// Few words in the start of a page says nothing about the rest of it.
+	if (cut)
+		return {
+			id: "content",
+			title: "Readable without JavaScript",
+			status: "info",
+			points: 0,
+			max,
+			summary:
+				"Only the start of this very large page was read, so its text was not judged.",
+		};
+	const fix = shell
+		? "Most AI crawlers (GPTBot, ClaudeBot, PerplexityBot) do not run JavaScript. Render the main content on the server: server-side rendering or static generation (Next.js, Astro, Nuxt, SvelteKit all do it), or prerender the page."
+		: "Say on the page what is offered, for whom, where and when. If a browser shows more text than this, the rest comes from JavaScript: render it on the server.";
 	if (words >= 80) {
 		return {
 			id: "content",
@@ -428,7 +613,7 @@ function contentCheck(words: number, scripts: number, status: number): Check {
 		status: "fail",
 		points: 0,
 		max,
-		summary: `${summaryBase}${scripts > 0 ? " The text probably appears only after JavaScript runs, and crawlers that do not run it see an empty page." : ""}`,
+		summary: `${summaryBase} ${shell ? "The text appears only after JavaScript runs, and crawlers that do not run it see an empty page." : "That is very little to quote."}`,
 		fix,
 	};
 }
@@ -478,9 +663,11 @@ function titleCheck(title: string, description: string): Check {
 	};
 }
 
-function structuredDataCheck(blocks: string[]): Check {
+function structuredDataCheck({
+	types,
+	invalid,
+}: ReturnType<typeof schemaTypes>): Check {
 	const max = 10;
-	const { types, invalid } = schemaTypes(blocks);
 	const fix =
 		"Add JSON-LD that says what the page is: Organization and WebSite on the home page, Article, Product, SoftwareApplication or FAQPage where they fit. https://schema.org";
 	if (types.length === 0) {
@@ -575,7 +762,7 @@ function canonicalCheck(canonical: string, final: URL): Check {
 			status: "fail",
 			points: 0,
 			max,
-			summary: `The canonical "${canonical}" is not a valid address.`,
+			summary: `The canonical ${JSON.stringify(clip(canonical, 100))} is not a valid address.`,
 			fix: "Use an absolute https address.",
 		};
 	}
@@ -620,6 +807,16 @@ function sitemapCheck(sitemap: Fetched, listed: boolean): Check {
 				: `Add "Sitemap: ${clip(sitemap.finalUrl, 2000)}" to robots.txt.`,
 		};
 	}
+	// No answer is not "broken": nothing to fix is claimed for a file that was never read.
+	if (sitemap.status === 0)
+		return {
+			id: "sitemap",
+			title: "Sitemap",
+			status: "info",
+			points: 0,
+			max,
+			summary: `Could not read ${clip(sitemap.finalUrl, 2000)} (${sitemap.error ?? "no answer"}). Not checked, so not counted as missing.`,
+		};
 	return {
 		id: "sitemap",
 		title: "Sitemap",
@@ -627,10 +824,8 @@ function sitemapCheck(sitemap: Fetched, listed: boolean): Check {
 		points: 0,
 		max,
 		summary: listed
-			? `robots.txt lists a sitemap, but ${clip(sitemap.finalUrl, 2000)} is not one (${sitemap.status || sitemap.error}).`
-			: sitemap.status === 0
-				? `Could not read ${clip(sitemap.finalUrl, 2000)} (${sitemap.error ?? "no answer"}). Not checked, so not counted as missing.`
-				: "No sitemap at /sitemap.xml and none listed in robots.txt.",
+			? `robots.txt lists a sitemap, but ${clip(sitemap.finalUrl, 2000)} is not one (${sitemap.status}).`
+			: "No sitemap at /sitemap.xml and none listed in robots.txt.",
 		fix: 'Publish an XML sitemap and list it in robots.txt with a "Sitemap:" line, so crawlers find every page, not only the linked ones.',
 	};
 }

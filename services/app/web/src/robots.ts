@@ -68,6 +68,35 @@ function rulesFor(
 	};
 }
 
+/** Whether robots.txt has a group of its own for `token`, so the `*` group no longer applies to it. */
+export const isNamed = (robots: Robots, token: string) =>
+	rulesFor(robots, token).named;
+
+/**
+ * The Disallow paths a new group for `tokens` has to repeat: what applies to them now, and what `*` closes to everyone
+ * else, minus whatever blocks `path`. A crawler with its own group stops reading `*`, so without these lines the advice
+ * would open what the site keeps closed. Only plain paths are returned; `more` says that some lines were left out,
+ * because the rest of a pattern is free text written by the site.
+ */
+export function disallowsToKeep(
+	robots: Robots,
+	tokens: string[],
+	path: string,
+): { keep: string[]; more: boolean } {
+	const all = new Set<string>();
+	for (const token of ["*", ...tokens])
+		for (const rule of rulesFor(robots, token).rules)
+			if (!rule.allow && !patternMatches(rule.pattern, path))
+				all.add(rule.pattern);
+	const safe = [...all].filter((p) =>
+		/^[/*][\w\-.~!$&'()*+,;=:@%/?]{0,100}$/.test(p),
+	);
+	return {
+		keep: safe.slice(0, 20),
+		more: safe.length < all.size || safe.length > 20,
+	};
+}
+
 /**
  * Whether a rule's pattern (`*` for any run of characters, `$` at the end to anchor it) matches `path`. Matched part by
  * part with indexOf rather than as a regular expression: a pattern such as /*a*a*a*a*a*a*X made of the site's own
