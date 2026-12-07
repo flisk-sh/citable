@@ -430,7 +430,8 @@ describe("MCP", () => {
 		expect(result.supportedVersions[0]).toBe("2026-07-28");
 		expect(result.supportedVersions).toContain("2025-06-18");
 		expect(result.capabilities.tools).toEqual({});
-		expect(result.capabilities.prompts).toEqual({});
+		// No prompts: advertising them made every client send prompts/list as well.
+		expect(result.capabilities.prompts).toBeUndefined();
 		expect(result._meta["io.modelcontextprotocol/serverInfo"].name).toBe(
 			"citable",
 		);
@@ -466,10 +467,7 @@ describe("MCP", () => {
 		});
 
 	it("answers a 2026-07-28 client without a handshake and lets it keep the lists", async () => {
-		for (const [method, key] of [
-			["tools/list", "tools"],
-			["prompts/list", "prompts"],
-		]) {
+		for (const [method, key] of [["tools/list", "tools"]]) {
 			const res = await modern(method);
 			expect(res.status).toBe(200);
 			const { result } = (await res.json()) as {
@@ -662,39 +660,6 @@ describe("guards", () => {
 		expect(cache.get("c")).toBe(3);
 		t = 100;
 		expect(cache.get("c")).toBeUndefined();
-	});
-});
-
-describe("prompts", () => {
-	it("lists check_my_site and fills it with the URL", async () => {
-		const list = await (
-			await rpc(make(), { jsonrpc: "2.0", id: 1, method: "prompts/list" })
-		).json();
-		expect(list.result.prompts.map((p: { name: string }) => p.name)).toEqual([
-			"check_my_site",
-		]);
-		const got = await (
-			await rpc(make(), {
-				jsonrpc: "2.0",
-				id: 2,
-				method: "prompts/get",
-				params: { name: "check_my_site", arguments: { url: "example.com" } },
-			})
-		).json();
-		expect(got.result.messages[0].content.text).toContain("example.com");
-		expect(got.result.messages[0].content.text).toContain("check_site");
-	});
-
-	it("refuses a prompt without its URL", async () => {
-		const got = await (
-			await rpc(make(), {
-				jsonrpc: "2.0",
-				id: 3,
-				method: "prompts/get",
-				params: { name: "check_my_site", arguments: {} },
-			})
-		).json();
-		expect(got.error.code).toBe(-32602);
 	});
 });
 
