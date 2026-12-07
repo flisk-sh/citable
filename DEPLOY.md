@@ -46,3 +46,15 @@ The range request answers `206`.
 - claude.ai connector calls come from [Anthropic's outbound IPv4 ranges](https://platform.claude.com/docs/en/api/ip-addresses), shared by unrelated accounts. With `CITABLE_PROXY=cloudflare`, `/mcp` counts all of them in one bucket of its own: 1200 calls per minute and 20 times `CITABLE_CHECKS_PER_HOUR` (600) new checks per hour. The website, `/api` and the badge keep the per-address limits.
 - The checker reaches only public addresses on ports 80 and 443, and checks every redirect again. The checker only reads, with GET.
 - Workers Free allows 100,000 requests a day and 10 ms of CPU per request; a check mostly waits on the network.
+
+## What people do with check_site
+
+Each call writes one `(check)` point to the `citable_mcp` Analytics Engine data set: `blob4` how it ended, `blob5` score range, `blob6` open journey steps (1 let crawlers in, 2 text in the page, 3 say what the page is, 4 findable), `blob7` home or inner page, `blob8` first or re-check. No address is recorded. In the Analytics Engine SQL API:
+
+```sql
+SELECT blob4 AS result, blob5 AS score, blob6 AS open_steps, blob7 AS page, blob8 AS kind, SUM(_sample_interval) AS checks
+FROM citable_mcp
+WHERE blob1 = '(check)' AND timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY result, score, open_steps, page, kind
+ORDER BY checks DESC
+```

@@ -807,8 +807,10 @@ it("counts re-checks and refused checks apart from requests", async () => {
 	expect(points.map((p) => p.method)).toEqual([
 		"tools/call",
 		"(recheck)",
+		"(check)",
 		"tools/call",
 		"(check limited)",
+		"(check)",
 	]);
 });
 
@@ -997,5 +999,41 @@ describe("check again from Claude", () => {
 	it("is left out when there is nothing to fix", async () => {
 		const html = await (await make().request("/acme.example")).text();
 		expect(html).not.toContain(line);
+	});
+});
+
+describe("anonymous check counts", () => {
+	const run = async (url: string, fresh = false) => {
+		const points: McpPoint[] = [];
+		const app = createApp({
+			fetcher: fakeFetcher(goodSite()),
+			publicUrl: "https://citable.test/",
+			mcpMetrics: (p) => points.push(p),
+		});
+		await rpc(app, {
+			jsonrpc: "2.0",
+			id: 1,
+			method: "tools/call",
+			params: { name: "check_site", arguments: { url, fresh } },
+		});
+		return points.filter((p) => p.method === "(check)");
+	};
+
+	it("records how a check ended without the address", async () => {
+		const [point, ...more] = await run("acme.example", true);
+		expect(more).toEqual([]);
+		expect(point.check).toMatchObject({
+			result: "ok",
+			page: "home",
+			fresh: true,
+		});
+		expect(point.check?.score).toMatch(/^(0-49|50-79|80-100)$/);
+		expect(point.check?.open).toMatch(/^(none|[1-4](,[1-4])*)$/);
+		expect(JSON.stringify(point)).not.toContain("acme");
+	});
+
+	it("says why there is no report", async () => {
+		expect((await run("localhost:3000"))[0].check?.result).toBe("local");
+		expect((await run("not a url"))[0].check?.result).toBe("bad-address");
 	});
 });

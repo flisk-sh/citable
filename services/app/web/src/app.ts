@@ -13,8 +13,9 @@ import {
 	TtlCache,
 } from "./guard";
 import { LANGS, type Lang, pickLang } from "./i18n";
+import { openSteps } from "./journey";
 import { handleMcp, isModern, versionError } from "./mcp";
-import { type McpMetrics, methodOf } from "./metrics";
+import { type CheckOutcome, type McpMetrics, methodOf } from "./metrics";
 import { type Fetcher, normalizeTarget, safeFetch } from "./net";
 import { rangeResponse } from "./range";
 import { ICONS, robotsTxt, securityTxt, sitemapXml, webManifest } from "./seo";
@@ -81,6 +82,24 @@ const MAX_MCP_BODY = 32_000;
 
 const cacheableReport = (result: Report) =>
 	!result.error && !result.unread?.length;
+
+/** Why a report has no scored page, as one of a few fixed words. */
+function resultOf(report: Report): CheckOutcome["result"] {
+	if (report.error) {
+		if (/does not resolve/.test(report.error)) return "no-such-site";
+		if (/private address|not a public host/.test(report.error))
+			return "not-public";
+		if (/no (complete )?answer within/.test(report.error)) return "timeout";
+		return "unreachable";
+	}
+	if (report.page) return "ok";
+	if (report.partial === 401) return "password";
+	if (report.partial === 403 || report.partial === 429) return "refused";
+	return "not-200";
+}
+
+const scoreBand = (score: number) =>
+	score >= 80 ? "80-100" : score >= 50 ? "50-79" : "0-49";
 
 export function createApp(options: AppOptions = {}) {
 	const fetcher = options.fetcher ?? safeFetch;
@@ -375,7 +394,7 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/llms.txt", (c) => {
 		const base = siteOf(c).replace(/\/$/, "");
 		return c.text(
-			`# Citable\n\n> Checks whether AI answer engines (ChatGPT, Claude, Perplexity, Google AI Overviews) can crawl, read and cite a web page, and how to fix what keeps them out. No signup, no model, nothing stored.\n\n- [Check a site](${base}/example.com): put the address after the domain\n- [JSON API](${base}/api/check?url=example.com): the same report as JSON\n- [MCP server](${base}/mcp): Streamable HTTP, one read-only tool, check_site\n- [Add it to Claude](${SITE.connector}): Citable (AI Search Checker) in the Claude connectors directory\n- [About the checker](${base}/about): what it fetches and how\n- [Source](https://github.com/flisk-sh/citable)\n`,
+			`# Citable\n\n> Checks whether AI answer engines (ChatGPT, Claude, Perplexity, Google AI Overviews) can crawl, read and cite a web page, and how to fix what keeps them out. No signup, no model, no page or address saved.\n\n- [Check a site](${base}/example.com): put the address after the domain\n- [JSON API](${base}/api/check?url=example.com): the same report as JSON\n- [MCP server](${base}/mcp): Streamable HTTP, one read-only tool, check_site\n- [Add it to Claude](${SITE.connector}): Citable (AI Search Checker) in the Claude connectors directory\n- [About the checker](${base}/about): what it fetches and how\n- [Source](https://github.com/flisk-sh/citable)\n`,
 		);
 	});
 
@@ -440,12 +459,13 @@ export function createApp(options: AppOptions = {}) {
 	app.post("/mcp", async (c) => {
 		const started = Date.now();
 		const client = c.req.header("x-anthropic-client") ?? "(none)";
-		const count = (method: string, status: number) =>
+		const count = (method: string, status: number, check?: CheckOutcome) =>
 			options.mcpMetrics?.({
 				method,
 				client,
 				status,
 				ms: Date.now() - started,
+				check,
 			});
 		const address = addressOf(c);
 		const connector = proxy === "cloudflare" && isAnthropicOutbound(address);
@@ -503,16 +523,33 @@ export function createApp(options: AppOptions = {}) {
 		const answer = await handleMcp(
 			body,
 			async (url, fresh) => {
-				if (LOCAL_ADDRESS.test(url.trim()))
+				const outcome = (
+					result: CheckOutcome["result"],
+					rest: Partial<CheckOutcome> = {},
+				) =>
+					count("(check)", 200, {
+						score: "",
+						open: "",
+						page: "",
+						...rest,
+						result,
+						fresh: Boolean(fresh),
+					});
+				if (LOCAL_ADDRESS.test(url.trim())) {
+					outcome("local");
 					return {
 						error:
 							"Citable reads public sites only, so it cannot see a site running on your computer. Check the deployed address, or a public preview address.",
 					};
+				}
 				const target = normalizeTarget(url);
-				if (!target)
+				if (!target) {
+					outcome("bad-address");
 					return {
 						error: `"${url}" is not a web address. Pass a domain or page address such as example.com or https://example.com/docs.`,
 					};
+				}
+				const where = target.pathname === "/" ? "home" : "inner";
 				const result = await report(
 					target,
 					ip,
@@ -521,10 +558,16 @@ export function createApp(options: AppOptions = {}) {
 				);
 				if (!("checks" in result)) {
 					if (result.status === 429) count("(check limited)", 429);
+					outcome(result.status === 429 ? "limit" : "busy", { page: where });
 					return { error: result.error };
 				}
 				// A re-check is the journey's last step: how often it happens says whether people get there.
 				if (fresh) count("(recheck)", 200);
+				outcome(resultOf(result), {
+					page: where,
+					score: result.page ? scoreBand(result.score) : "",
+					open: openSteps(result),
+				});
 				return result;
 			},
 			isModern(body, headers),
