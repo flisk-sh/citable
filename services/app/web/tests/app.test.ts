@@ -789,3 +789,12 @@ it("rejects an invalid IPv6 target before fetching", async () => {
 	});
 	expect(calls).toEqual([]);
 });
+
+it("a report offers Citable Pro by email", async () => {
+	const response = await createApp({
+		fetcher: fakeFetcher(goodSite("https://flisk.sh")),
+	}).request("/flisk.sh");
+	expect(await response.text()).toContain(
+		'href="mailto:hello@flisk.sh?subject=Citable%20Pro">Get Citable Pro →</a>',
+	);
+});

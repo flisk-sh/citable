@@ -136,6 +136,8 @@ export interface Copy {
 	ctaText: string;
 	askChatGpt: string;
 	askClaude: string;
+	proText: string;
+	proLink: string;
 	handedText: string;
 	passing: string;
 	notes: string;
@@ -307,6 +309,8 @@ const en: Copy = {
 		"Citable never calls a model. Hand the list to yours, with the exact fixes.",
 	askChatGpt: "Ask ChatGPT",
 	askClaude: "Ask Claude",
+	proText: "Need to check many sites, with a report for clients?",
+	proLink: "Get Citable Pro",
 	handedText: "The text it hands over",
 	passing: "Passing",
 	notes: "Notes",
@@ -506,6 +510,8 @@ const ko: Copy = {
 		"Citable은 모델을 호출하지 않습니다. 정확한 수정 방법이 담긴 목록을 내 AI에게 넘기세요.",
 	askChatGpt: "ChatGPT에 물어보기",
 	askClaude: "Claude에 물어보기",
+	proText: "여러 사이트를 검사하고 고객용 보고서가 필요하신가요?",
+	proLink: "Citable Pro 문의하기",
 	handedText: "전달되는 텍스트",
 	passing: "통과",
 	notes: "참고",

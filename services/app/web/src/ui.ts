@@ -93,6 +93,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:28px 0 48px;col
 .meter{margin-left:auto;display:flex;align-items:center;gap:8px;font:600 13px var(--mono);color:var(--muted);white-space:nowrap}
 .meter span{width:64px;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}.meter span i{display:block;height:100%;background:var(--c);width:calc(var(--p)*1%)}
 .check .body{grid-column:2}.check p{margin:2px 0 0;color:var(--muted)}
+.pro{margin:24px 0;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px}.pro a{font-weight:600;white-space:nowrap}
 .fix{margin-top:12px;background:color-mix(in srgb,var(--c) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 22%,transparent);border-radius:10px;padding:12px 14px;white-space:pre-wrap;color:var(--fg)}
 .fix strong{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);margin-bottom:4px}
 details{margin-top:10px;font-size:14px;color:var(--muted)}summary{cursor:pointer;font-weight:600;width:max-content}summary:hover{color:var(--fg)}
@@ -532,6 +533,7 @@ ${
 }
 ${ledger(t.passing, passing)}
 ${ledger(t.notes, notes)}
+<p class="pro">${t.proText} <a href="mailto:hello@flisk.sh?subject=Citable%20Pro">${t.proLink} →</a></p>
 <div class="share"><h3>${t.shareTitle}</h3><p>${t.shareText}</p><ul>${shareLinks(
 			report,
 			`${base}/${path}`,
