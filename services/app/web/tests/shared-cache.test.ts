@@ -155,6 +155,21 @@ describe("shared cache across Worker instances", () => {
 		expect(body3.checkedAt).toBe(bodyFresh.checkedAt);
 	});
 
+	it("reads the site again when the cached report was written before this release", async () => {
+		const cache = createFakeCache();
+		(globalThis as unknown as { caches: { default: Cache } }).caches = {
+			default: cache,
+		};
+		await cache.put(
+			"https://example.com/",
+			new Response(JSON.stringify({ url: "https://example.com/", checks: [] })),
+		);
+		const counter = { calls: 0 };
+		const app = createApp({ fetcher: stubFetcher(counter) });
+		await app.request("https://citable.flisk.si/api/check?url=example.com");
+		expect(counter.calls).toBeGreaterThan(0);
+	});
+
 	it("returns cache-control: no-store on errors", async () => {
 		const app = createApp();
 		const missing = await app.request("https://citable.flisk.si/api/check");

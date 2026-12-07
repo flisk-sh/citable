@@ -1,7 +1,7 @@
 {
   "name": "ai-search-checker",
   "displayName": "Citable plugin",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Get your website found and quoted by ChatGPT, Claude and Perplexity. A score out of 100 and a fix for each problem. Free, no account.",
   "author": {
     "name": "Flisk",

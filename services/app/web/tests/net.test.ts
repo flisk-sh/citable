@@ -235,3 +235,17 @@ describe("normalizeTarget", () => {
 		expect(normalizeTarget("exa mple.com")).toBeUndefined();
 	});
 });
+
+describe("a page longer than the limit", () => {
+	it("is cut and marked", async () => {
+		const spy = spyOn(globalThis, "fetch").mockImplementation(
+			(async () => new Response("x".repeat(5000))) as unknown as typeof fetch,
+		);
+		const page = await safeFetch("https://public.example/", {
+			maxBytes: 1000,
+			resolve: resolvesTo("93.184.216.34") as never,
+		});
+		spy.mockRestore();
+		expect([page.body.length, page.truncated]).toEqual([1000, true]);
+	});
+});
