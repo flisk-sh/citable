@@ -310,7 +310,7 @@ export function journey(
 		);
 		if (states.every((s) => s === "done"))
 			out.push(
-				"A redesign, a move to another host or an edit to robots.txt can shut crawlers out again; check_site with fresh: true shows whether it did.",
+				"A redesign, a move to another host or an edit to robots.txt can shut crawlers out again; check_site with fresh: true reads robots.txt and the page again (it cannot see a firewall that blocks only AI crawlers).",
 			);
 		if (page.more.length)
 			out.push(

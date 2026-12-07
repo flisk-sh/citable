@@ -983,6 +983,17 @@ describe("check again from Claude", () => {
 		);
 	});
 
+	it("keeps the query string of the page that was checked", async () => {
+		const site = goodSite();
+		delete site["https://acme.example/llms.txt"];
+		site["https://acme.example/p?a=1&b=2"] = site["https://acme.example/"];
+		const app = createApp({ fetcher: fakeFetcher(site) });
+		const html = await (await app.request("/acme.example/p?a=1&b=2")).text();
+		expect(html).toContain(
+			'then ask "Check acme.example/p?a=1&amp;b=2 again".',
+		);
+	});
+
 	it("is left out when there is nothing to fix", async () => {
 		const html = await (await make().request("/acme.example")).text();
 		expect(html).not.toContain(line);

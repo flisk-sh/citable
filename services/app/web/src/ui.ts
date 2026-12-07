@@ -454,6 +454,8 @@ export function reportPage(
 	const root = rootOf(publicUrl);
 	const target = new URL(report.url);
 	const path = `${report.host}${target.pathname.replace(/^\/$/, "")}`;
+	// Read before `recheck` writes fresh=1 into the same URL.
+	const address = `${path}${target.search}`;
 	const recheck = target.searchParams;
 	recheck.set("fresh", "1");
 	if (report.error) {
@@ -530,7 +532,7 @@ ${
 	fixes > 0
 		? `<div class="cta"><h3>${t.ctaTitle}</h3><p>${t.ctaText}</p>
 <div class="row"><a class="btn" href="https://chatgpt.com/?q=${q}" rel="noopener" target="_blank">${t.askChatGpt}</a><a class="btn" href="https://claude.ai/new?q=${q}" rel="noopener" target="_blank">${t.askClaude}</a></div>
-<p class="back">${t.checkAgainInClaude(`<a href="${SITE.connector}" rel="noopener" target="_blank">Citable (AI Search Checker)</a>`, esc(path))}</p>
+<p class="back">${t.checkAgainInClaude(`<a href="${SITE.connector}" rel="noopener" target="_blank">Citable (AI Search Checker)</a>`, esc(address))}</p>
 <details><summary>${t.handedText}</summary><pre>${esc(prompt)}</pre></details></div>`
 		: ""
 }
