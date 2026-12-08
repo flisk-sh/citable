@@ -137,6 +137,11 @@ export interface Copy {
 	details: string;
 	ctaTitle: string;
 	ctaText: string;
+	/** A passing report gets its own card: keep it, and re-check it. */
+	winTitle: string;
+	winText: string;
+	winAdd: string;
+	winBadge: string;
 	askChatGpt: string;
 	askClaude: string;
 	proText: string;
@@ -317,6 +322,12 @@ const en: Copy = {
 	ctaTitle: "Fix it with your AI",
 	ctaText:
 		"Citable never calls a model. Hand the list to yours, with the exact fixes.",
+	winTitle: "Nothing to fix — keep it that way",
+	winText:
+		"AI crawlers can read this page today. What breaks it is a change nobody re-checks: a new robots.txt, a redesign, a move to another host. Check it again after the next change.",
+	winAdd: "Add Citable to Claude",
+	winBadge:
+		"Or run it weekly in CI with flisk-sh/citable@v1 (urls: example.com), and put the badge in your README.",
 	askChatGpt: "Ask ChatGPT",
 	askClaude: "Ask Claude",
 	proText: "Need to check many sites, with a report for clients?",
@@ -529,6 +540,12 @@ const ko: Copy = {
 	ctaTitle: "내 AI로 고치기",
 	ctaText:
 		"Citable은 모델을 호출하지 않습니다. 정확한 수정 방법이 담긴 목록을 내 AI에게 넘기세요.",
+	winTitle: "고칠 것이 없습니다 — 이 상태를 유지하세요",
+	winText:
+		"지금은 AI 크롤러가 이 페이지를 읽을 수 있습니다. 이것을 깨뜨리는 것은 아무도 다시 확인하지 않는 변경입니다: 새 robots.txt, 리디자인, 호스팅 이동. 다음 변경 후에 다시 확인하세요.",
+	winAdd: "Claude에 Citable 추가",
+	winBadge:
+		"또는 CI에서 주간으로 실행하세요: - uses: flisk-sh/citable@v1 (urls: example.com) — 그리고 README에 배지를 넣으세요.",
 	askChatGpt: "ChatGPT에 물어보기",
 	askClaude: "Claude에 물어보기",
 	proText: "여러 사이트를 검사하고 고객용 보고서가 필요하신가요?",

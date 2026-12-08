@@ -159,6 +159,9 @@ describe("pages", () => {
 		const html = await res.text();
 		expect(html).toContain("acme.example");
 		expect(html).toContain("100<small>grade A");
+		// A passing report is the best outcome, so it gets its own next step, not none: keep it, re-check it.
+		expect(html).toContain("Nothing to fix");
+		expect(html).toContain("claude.ai/directory/connectors/ai-search-checker");
 		const fetched = calls.length;
 		await app.request("/acme.example");
 		expect(calls.length).toBe(fetched);
@@ -412,6 +415,25 @@ describe("MCP", () => {
 		).json()) as { result: { content: { text: string }[]; isError: boolean } };
 		expect(call.result.isError).toBe(false);
 		expect(call.result.content[0].text).toContain("100/100");
+	});
+
+	it("answers the list methods it does not advertise with empty lists", async () => {
+		const app = make();
+		// Clients and catalogue health checks ask anyway; -32601 reads as a broken server.
+		for (const [method, key] of [
+			["prompts/list", "prompts"],
+			["resources/list", "resources"],
+			["logging/setLevel", undefined],
+		] as const) {
+			const res = await rpc(app, { jsonrpc: "2.0", id: 7, method });
+			expect(res.status).toBe(200);
+			const body = (await res.json()) as {
+				result?: Record<string, unknown>;
+				error?: unknown;
+			};
+			expect(body.error).toBeUndefined();
+			if (key) expect(body.result?.[key]).toEqual([]);
+		}
 	});
 
 	it("answers server/discover before initialize, as a catalogue calls it", async () => {

@@ -5,6 +5,7 @@
 // What a site controls is shown quoted and clipped (title, description, heading) or as an address.
 import { type Check, list, type Report } from "./checks";
 import { clip } from "./html";
+import { SITE } from "./site";
 
 const ENGINES: [name: string, search: string, user?: string][] = [
 	["ChatGPT", "OAI-SearchBot", "ChatGPT-User"],
@@ -351,6 +352,12 @@ export function journey(
 	}
 	out.push(
 		`Score: ${report.score}/100 (grade ${report.grade})${page.truncated ? ", counting only what was read" : ""}. Not checked: firewall or bot rules aimed at AI crawlers (Cloudflare and some hosts have such a setting)${open ? ", and whether any engine cites the page" : ""}. One page was read.`,
+	);
+	// Without this line the connector answers in text only and the reader never reaches the report, the share
+	// card or the badge — the web funnel and the MCP funnel were two unlinked products.
+	out.push(
+		"",
+		`Full report: ${SITE.url}${report.finalUrl.replace(/^https?:\/\//, "")}`,
 	);
 	return out.join("\n");
 }

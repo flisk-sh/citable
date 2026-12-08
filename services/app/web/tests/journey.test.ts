@@ -110,6 +110,13 @@ describe("the journey answer", () => {
 		expect(journey(report, true, later)).not.toContain("minutes old");
 	});
 
+	it("ends with the full report on the web, so a connector answer is not a dead end", async () => {
+		const { text } = await run(goodSite());
+		expect(text).toContain(
+			"Full report: https://citable.flisk.si/acme.example/",
+		);
+	});
+
 	it("lets nothing a site wrote pose as part of the answer", async () => {
 		const hidden = String.fromCodePoint(0xe0041, 0xe0042, 0x200b, 0x202e);
 		const calls: string[] = [];

@@ -47,6 +47,30 @@ The range request answers `206`.
 - The checker reaches only public addresses on ports 80 and 443, and checks every redirect again. The checker only reads, with GET.
 - Workers Free allows 100,000 requests a day and 10 ms of CPU per request; a check mostly waits on the network.
 
+## Capacity: the 100,000-request day
+
+Measured 2026-12-05 → 2026-12-08: ~87,600 requests in 52 h, about **40,000 a day** — 40% of the free plan, with about
+two thirds of it the MCP handshake (`server/discover` alone is 44%) rather than any check. See
+[docs/mcp-baseline.md](docs/mcp-baseline.md) for the split and
+`node bench/mcp.mjs` to regenerate it.
+
+Decided in advance, so a bad day is not a bad decision:
+
+- **Alarm at 60k and 85k requests a day.** Cloudflare → Notifications → Workers requests; the account's own alert that
+  started this work was the 90% one, and it arrived too late to act calmly.
+- **At 60k:** no change. Check that `tools/call` is still growing; handshake growth alone is not a product.
+- **At 85k, or any 429 from the connector bucket:** move to Workers **Paid ($5/month, 10M requests)**, which is cheaper
+  than any code change and keeps the free plan's promise to users unchanged.
+- **If the paid plan is refused:** the split is `/mcp` onto its own Worker with its own quota. Do not cache POST. Do not
+  rate-limit the Anthropic proxy bucket below what a real session needs.
+- **What happens at the cap is unobserved.** A Worker over the free daily limit is expected to answer the Cloudflare
+  error page (1015), not this app's JSON-RPC 429 — which would look like a broken connector to every client. If a day
+  ever gets close, capture one request at the limit and write the answer here.
+
+One known Cloudflare-side block: a zone security rule named **"citable GET /mcp block"** (citable.flisk.si, URI /mcp,
+method GET) answers 403 before the Worker, so the app's intended 405 never reaches anyone. Delete that rule in
+Security rules → Custom rules to let a human or a catalogue that GETs `/mcp` read the one-line answer.
+
 ## What people do with check_site
 
 Each call writes one `(check)` point to the `citable_mcp` Analytics Engine data set: `blob4` how it ended, `blob5` score range, `blob6` open journey steps (1 let crawlers in, 2 text in the page, 3 say what the page is, 4 findable), `blob7` home or inner page, `blob8` first or re-check. No address is recorded. In the Analytics Engine SQL API:

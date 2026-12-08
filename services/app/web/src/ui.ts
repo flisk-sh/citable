@@ -534,7 +534,9 @@ ${
 <div class="row"><a class="btn" href="https://chatgpt.com/?q=${q}" rel="noopener" target="_blank">${t.askChatGpt}</a><a class="btn" href="https://claude.ai/new?q=${q}" rel="noopener" target="_blank">${t.askClaude}</a></div>
 <p class="back">${t.checkAgainInClaude(`<a href="${SITE.connector}" rel="noopener" target="_blank">Citable (AI Search Checker)</a>`, esc(address))}</p>
 <details><summary>${t.handedText}</summary><pre>${esc(prompt)}</pre></details></div>`
-		: ""
+		: `<div class="cta"><h3>${t.winTitle}</h3><p>${t.winText}</p>
+<div class="row"><a class="btn" href="${SITE.connector}" rel="noopener" target="_blank">${t.winAdd}</a></div>
+<p class="back">${t.winBadge}</p></div>`
 }
 ${ledger(t.passing, passing)}
 ${ledger(t.notes, notes)}

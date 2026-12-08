@@ -237,6 +237,15 @@ async function handleOne(
 			};
 		case "ping":
 			return ok({});
+		// Capabilities say tools only, but clients and catalogue health checks still ask for prompts and
+		// resources (~9k prompts/list requests in two days). An empty list is the honest answer; -32601 reads
+		// as a broken server to anything that probes.
+		case "prompts/list":
+			return cached({ prompts: [] });
+		case "resources/list":
+			return cached({ resources: [] });
+		case "logging/setLevel":
+			return ok({});
 		case "tools/list":
 			return cached({ tools: [CHECK_SITE_TOOL] });
 		case "tools/call": {
