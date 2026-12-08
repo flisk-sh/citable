@@ -63,6 +63,5 @@ const out = {
   callsByClient,
 };
 writeFileSync(join(root, "bench/mcp.json"), `${JSON.stringify(out, null, 2)}\n`);
-console.log(
-  `${total} requests, ${calls} tools/call (${(out.toolCallShare * 100).toFixed(2)}%) → bench/mcp.json`,
-);
+// Static on purpose: the counts are in the file, and a log line built from API data trips Sonar's log-injection rule.
+console.log("Wrote bench/mcp.json.");
