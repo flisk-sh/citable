@@ -43,7 +43,7 @@ export const SITE = {
 		},
 		{
 			q: "What is stored?",
-			a: "Nothing on disk. A report stays in memory for an hour so a shared link does not fetch the site again, then it is forgotten.",
+			a: "Nothing that identifies a site's readers or a visitor. A report stays in memory for an hour so a shared link does not fetch the site again, then it is forgotten. Two anonymous counters remain: whether an AI-assistant check worked (a score range and which steps are open, never the address), and cookieless pageview and click counts for this site.",
 		},
 	],
 } as const;
