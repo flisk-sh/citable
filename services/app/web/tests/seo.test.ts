@@ -142,9 +142,10 @@ describe("MCP Server Card", () => {
 	const paths = [
 		"/.well-known/mcp-server-card.json",
 		"/.well-known/mcp/server-card.json",
+		"/mcp/server-card",
 	];
 	const app = createApp({ publicUrl: "https://citable.test/" });
-	it("serves the card at both paths with identical bodies", async () => {
+	it("serves the card at every path with identical bodies", async () => {
 		const bodies: string[] = [];
 		for (const path of paths) {
 			const res = await app.request(path);
@@ -156,10 +157,10 @@ describe("MCP Server Card", () => {
 			expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
 			bodies.push(await res.text());
 		}
-		expect(bodies[0]).toBe(bodies[1]);
+		for (const body of bodies) expect(body).toBe(bodies[0]);
 		const card = JSON.parse(bodies[0]);
 		expect(card.$schema).toBe(
-			"https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+			"https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
 		);
 		expect(card.name).toBe("si.flisk/citable");
 		expect(card.remotes[0]).toEqual({
