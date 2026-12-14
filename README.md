@@ -56,7 +56,7 @@ Outputs: `score` and `grade` of the lowest page, `passed`, and `report`, the JSO
 
 ## Run it
 
-Needs Docker, Tilt and the [Flisk CLI](https://github.com/flisk-sh/flisk).
+Needs Docker, Tilt and the [Flisk CLI](https://github.com/flisk-sh/flisk-cli).
 
 ```bash
 git clone https://github.com/flisk-sh/citable.git
@@ -93,6 +93,6 @@ At most four GET requests to the site: the page, `/robots.txt`, `/llms.txt` and 
 
 citable.flisk.si is one Cloudflare Worker on the free plan ([`services/app/web/wrangler.toml`](services/app/web/wrangler.toml), entry [`src/worker.ts`](services/app/web/src/worker.ts)): the same app, with the how-it-works clip served as static assets. The root [`Dockerfile`](Dockerfile) still runs it on any container host. [DEPLOY.md](DEPLOY.md) has the steps.
 
-Built and run with [Flisk](https://github.com/flisk-sh/flisk). MIT licensed.
+Built and run with [Flisk](https://github.com/flisk-sh/flisk-cli). MIT licensed.
 
 The film on the home page and above is made by [`video/`](video/): `bun video/shots.ts` takes screenshots of the live site, `bun video/render.ts` films them in headless Chrome (needs Chrome and ffmpeg). Scenes are in `video/film.json`.
