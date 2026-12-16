@@ -975,6 +975,46 @@ describe("claude.ai connector traffic", () => {
 		);
 	});
 
+	it("counts calls from mcp-front under the address it passes on, only with the right key", async () => {
+		const KEY = "k".repeat(32);
+		const FRONT = "198.51.100.4";
+		const app = createApp({
+			fetcher: fakeFetcher(goodSite()),
+			proxy: "cloudflare",
+			checksPerHour: 1,
+			frontKey: KEY,
+		});
+		const viaFront = async (ip: string, path: string, key: string) => {
+			const res = await app.request("/mcp?front=1", {
+				method: "POST",
+				headers: {
+					"content-type": "application/json",
+					"cf-connecting-ip": FRONT,
+					"x-mcp-front-key": key,
+					"x-mcp-client-ip": ip,
+				},
+				body: JSON.stringify({
+					jsonrpc: "2.0",
+					id: 1,
+					method: "tools/call",
+					params: {
+						name: "check_site",
+						arguments: { url: `acme.example/${path}` },
+					},
+				}),
+			});
+			return JSON.stringify(await res.json());
+		};
+		const REFUSED = "Too many checks from your address.";
+		expect(await viaFront(OTHER, "a", KEY)).not.toContain(REFUSED);
+		expect(await viaFront(OTHER, "b", KEY)).toContain(REFUSED);
+		for (const path of ["c", "d", "e"])
+			expect(await viaFront(ANTHROPIC, path, KEY)).not.toContain(REFUSED);
+		// A wrong key: every claimed address counts as the sender's own.
+		expect(await viaFront("203.0.113.50", "f", "wrong")).not.toContain(REFUSED);
+		expect(await viaFront("203.0.113.51", "g", "wrong")).toContain(REFUSED);
+	});
+
 	it("answers more messages a minute than one address may send", async () => {
 		const app = behindCloudflare();
 		for (const ip of [ANTHROPIC, OTHER]) {
