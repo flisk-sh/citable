@@ -43,12 +43,29 @@ export function parseProxyMode(value: string | undefined): ProxyMode {
 	return value === "last-forwarded" || value === "cloudflare" ? value : "none";
 }
 
-/** The client address for rate limiting. */
+/** Compares without stopping at the first difference, so the time taken says nothing about the secret. */
+function sameSecret(given: string, secret: string): boolean {
+	let diff = given.length ^ secret.length;
+	for (let i = 0; i < secret.length; i++)
+		diff |= given.charCodeAt(i) ^ secret.charCodeAt(i);
+	return diff === 0;
+}
+
+/**
+ * The client address for rate limiting. mcp-front answers connector handshakes outside Workers and forwards the tool
+ * calls, so Cloudflare sees its address for all of them; with the shared `frontKey` it may name the real one.
+ */
 export function clientIp(
 	headers: Headers,
 	socketAddress: string | undefined,
 	mode: ProxyMode,
+	frontKey?: string,
 ): string {
+	const front = headers.get("x-mcp-front-key");
+	if (frontKey && front && sameSecret(front, frontKey)) {
+		const real = headers.get("x-mcp-client-ip")?.trim();
+		if (real) return real;
+	}
 	if (mode === "cloudflare") {
 		const cf = headers.get("cf-connecting-ip")?.trim();
 		if (cf) return cf;

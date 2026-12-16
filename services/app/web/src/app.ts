@@ -27,6 +27,8 @@ export interface AppOptions {
 	fetcher?: Fetcher;
 	publicUrl?: string;
 	proxy?: ProxyMode;
+	/** The secret shared with mcp-front; with it, that server may name the caller's real address (see clientIp). */
+	frontKey?: string;
 	/** New checks (not served from the cache) per client per hour. */
 	checksPerHour?: number;
 	/** Checks running at once, for the whole server. */
@@ -159,6 +161,7 @@ export function createApp(options: AppOptions = {}) {
 			c.req.raw.headers,
 			env?.requestIP?.(c.req.raw)?.address,
 			proxy,
+			options.frontKey,
 		);
 	};
 	const ipOf = (c: Parameters<typeof addressOf>[0]) => rateKey(addressOf(c));

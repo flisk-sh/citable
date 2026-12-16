@@ -13,6 +13,8 @@ interface Env {
 	ASSETS?: { fetch(request: Request): Promise<Response> };
 	CITABLE_PUBLIC_URL?: string;
 	CITABLE_PROXY?: string;
+	/** Secret, the same value as MCP_FRONT_KEY on the mcp-front server. Unset: no server may name another address. */
+	CITABLE_FRONT_KEY?: string;
 	CITABLE_CHECKS_PER_HOUR?: string;
 	CITABLE_MAX_CHECKS?: string;
 	/** Analytics Engine: one point per /mcp request, so handshakes can be told apart from tool calls. */
@@ -45,6 +47,7 @@ function handle(
 		app ??= createApp({
 			publicUrl: env.CITABLE_PUBLIC_URL || undefined,
 			proxy: parseProxyMode(env.CITABLE_PROXY),
+			frontKey: env.CITABLE_FRONT_KEY || undefined,
 			checksPerHour: Number(env.CITABLE_CHECKS_PER_HOUR) || undefined,
 			maxChecks: Number(env.CITABLE_MAX_CHECKS) || undefined,
 			staticFiles: STATIC_FILES,
