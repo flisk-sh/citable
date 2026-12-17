@@ -15,7 +15,12 @@ import {
 import { LANGS, type Lang, pickLang } from "./i18n";
 import { openSteps } from "./journey";
 import { handleMcp, isModern, versionError } from "./mcp";
-import { type CheckOutcome, type McpMetrics, methodOf } from "./metrics";
+import {
+	type CheckOutcome,
+	logFixedId,
+	type McpMetrics,
+	methodOf,
+} from "./metrics";
 import { type Fetcher, normalizeTarget, safeFetch } from "./net";
 import { rangeResponse } from "./range";
 import { ICONS, robotsTxt, securityTxt, sitemapXml, webManifest } from "./seo";
@@ -523,6 +528,7 @@ export function createApp(options: AppOptions = {}) {
 			return c.json(refused, 400);
 		}
 		count(methodOf(body), 200);
+		logFixedId(body, c.req.header("user-agent"));
 		const answer = await handleMcp(
 			body,
 			async (url, fresh) => {
