@@ -98,3 +98,27 @@ export function analyticsMetrics(
 		}
 	};
 }
+
+/**
+ * Temporary (2026-12-17): which ids Claude's clients put on the two opening questions. A question whose id never
+ * changes can be answered from a file (static-lists.ts). Logs the client's kind, the method and the id, nothing else.
+ */
+export function logFixedId(body: unknown, userAgent = ""): void {
+	const client =
+		userAgent === "Claude-User"
+			? "claude-servers"
+			: userAgent.startsWith("claude-code/")
+				? "claude-code"
+				: undefined;
+	const method = methodOf(body);
+	if (!client || (method !== "server/discover" && method !== "tools/list"))
+		return;
+	const id = (body as { id?: unknown }).id;
+	console.log(
+		JSON.stringify({
+			mcpIdClient: client,
+			mcpIdMethod: method,
+			mcpId: JSON.stringify(id ?? null).slice(0, 60),
+		}),
+	);
+}
