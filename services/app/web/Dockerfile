@@ -7,7 +7,7 @@ FROM oven/bun:1.2
 WORKDIR /app
 
 # Copy package files (bun.lock is optional: a Flisk workspace keeps it at the project root)
-COPY package.json bun.lock* ./
+COPY package.json ./
 
 # Install dependencies
 RUN bun install --ignore-scripts
