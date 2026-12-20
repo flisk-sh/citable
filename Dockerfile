@@ -6,7 +6,7 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 COPY services/app/web/package.json ./
-RUN bun install --production
+RUN bun install --ignore-scripts --production
 # Bun runs the TypeScript as is.
 COPY services/app/web/src ./src
 COPY services/app/web/tsconfig.json ./
