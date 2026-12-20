@@ -59,7 +59,9 @@ describe("pages", () => {
 		const lead =
 			/<p class="lede">([\s\S]*?)<\/p>/
 				.exec(html)?.[1]
-				.replace(/<[^>]+>|</g, "") ?? "";
+				.split("<")
+				.map((part, i) => (i ? part.slice(part.indexOf(">") + 1) : part))
+				.join("") ?? "";
 		expect(lead.split(/\s+/).length).toBeLessThanOrEqual(32);
 	});
 	it("serves the home page with a policy that allows only the Flisk bar script", async () => {
