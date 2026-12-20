@@ -13,7 +13,11 @@ COPY package.json ./
 RUN bun install --ignore-scripts
 
 # Copy source
-COPY . .
+COPY biome.json package.json service.json tsconfig.json tsconfig.test.json wrangler.toml ./
+COPY brand ./brand
+COPY public ./public
+COPY scripts ./scripts
+COPY src ./src
 
 # Build if needed
 RUN bun run build
