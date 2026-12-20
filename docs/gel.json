@@ -115,5 +115,8 @@
       "metric": "pull requests merged in 30 days",
       "target": 10
     }
+  },
+  "mcp_server": {
+    "url": "https://citable.flisk.si/mcp"
   }
 }
