@@ -1,5 +1,9 @@
 # Deploy Citable at citable.flisk.si (free)
 
+Merging to `main` deploys it: `.github/workflows/deploy.yml` runs the shared `flisk-sh/.github` deploy-worker workflow
+(tests, `wrangler deploy` from `services/app/web`, then a check of the live URL). The command below is for a first
+deploy or a manual one.
+
 Citable online is one Cloudflare Worker on the free plan: the same Hono app as the Bun server, started from [`services/app/web/src/worker.ts`](services/app/web/src/worker.ts) and configured in [`services/app/web/wrangler.toml`](services/app/web/wrangler.toml). No database (reports live in memory for an hour) and no AI key (every check is deterministic).
 
 It moved off Render's free plan on 2026-11-12: every free Render service in the workspace shares one pool of instance hours, and when the pool ran out, Render suspended them all until the next month.
