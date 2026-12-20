@@ -181,7 +181,7 @@ describe("pinned requests", () => {
 				host: new Headers(init.headers).get("host"),
 				tls: init.tls,
 			});
-			return String(input).startsWith("https://public.example")
+			return String(input).startsWith("https://public.example/")
 				? new Response(null, {
 						status: 302,
 						headers: { location: "http://inside.example/" },
