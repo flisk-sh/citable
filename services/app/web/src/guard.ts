@@ -83,8 +83,8 @@ export function clientIp(
 /** Anthropic's outbound IPv4 ranges, where claude.ai connector calls come from: [first address, prefix bits]. */
 // https://platform.claude.com/docs/en/api/ip-addresses ("Outbound", not the inbound ranges).
 const ANTHROPIC_OUTBOUND = [
-	["160.79.104.0", 21],
-	["153.61.208.0", 20],
+	["160.79.104.0", 21], // NOSONAR S1313: Anthropic's documented outbound IPv4 ranges (platform.claude.com/docs/en/api/ip-addresses)
+	["153.61.208.0", 20], // NOSONAR S1313: Anthropic's documented outbound IPv4 ranges (platform.claude.com/docs/en/api/ip-addresses)
 ] as const;
 
 const ipv4Number = (ip: string): number =>
