@@ -99,7 +99,7 @@ function text(report: Report): string {
 	return lines.join("\n");
 }
 
-const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+const cell = (s: string) => s.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 function markdown(report: Report): string {
 	if (report.error)
