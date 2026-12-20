@@ -10,7 +10,7 @@ WORKDIR /app
 COPY package.json bun.lock* ./
 
 # Install dependencies
-RUN bun install
+RUN bun install --ignore-scripts
 
 # Copy source
 COPY . .
@@ -25,4 +25,5 @@ HEALTHCHECK --interval=10s --timeout=5s --retries=3 \
 ENV PORT=4000
 EXPOSE 4000
 
+USER bun
 CMD ["bun", "run", "start"]
