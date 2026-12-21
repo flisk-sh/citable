@@ -16,7 +16,7 @@ Citable reads the page the way ChatGPT search, Claude, Perplexity, Google AI Ove
 - **An MCP server.** `https://citable.flisk.si/mcp` (Streamable HTTP, no key) gives Claude, ChatGPT, Cursor or Codex one read-only tool, `check_site`.
 - **A CLI for CI.** `npx @flisk-sh/citable example.com --skip speed --min-score 90` runs the same checks from your machine or a workflow, local previews included. See [packages/citable](packages/citable/README.md).
 - **A badge.** `![AI search](https://citable.flisk.si/badge/example.com.svg)`.
-- **No signup, no database, no API key.** The URL is the state. Reports live in memory for an hour, then they are gone.
+- **No signup, no report database, no API key.** The URL is the state. Reports live in memory for an hour, then they are gone. The one thing kept is a count of MCP tool calls (a tool name and a total in a Durable Object, `src/counter.js`); `GET /api/count` answers `{"made": N}`.
 
 ## Add it to Claude
 

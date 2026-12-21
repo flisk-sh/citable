@@ -361,7 +361,7 @@ const en: Copy = {
 	aboutH1: "How the checker works",
 	aboutBody: (base) => [
 		`For each check, Citable fetches at most four addresses from the site: the page, <code>/robots.txt</code>, <code>/llms.txt</code> and the sitemap. It identifies itself as <code>CitableBot/1.0 (+${base}/about)</code>, sends only GET requests, follows at most five redirects, reads at most 2 MB, and only reaches public addresses on ports 80 and 443.`,
-		`A report is kept in memory for an hour so a shared link does not fetch the site again, then forgotten. Nothing is stored on disk; there is no database and no account. For checks made from an AI assistant, anonymous counts are kept (whether it worked, a score range, which steps are open), never the address.`,
+		`A report is kept in memory for an hour so a shared link does not fetch the site again, then forgotten. No report is stored on disk; there is no database of reports and no account. For checks made from an AI assistant, anonymous counts are kept (whether it worked, a score range, which steps are open), never the address. Each MCP tool call also adds one to a total for the tool, kept in Cloudflare Durable Object storage: a tool name and a number, nothing about the call. The total is public at /api/count.`,
 		`Robots rules are read as RFC 9309 says: the group that names a crawler, else the <code>*</code> group, and the longest matching rule. Citable does not pretend to be another crawler, so a firewall that blocks some user agents may treat the real ones differently.`,
 		`The site counts pageviews and which links and buttons are clicked, with cookieless analytics (Flisk Analytics): no cookies, no fingerprinting, nothing that identifies a visitor — a random session id lives in the tab's memory and goes with it. A report's address is part of the page path, so the count does include which sites were looked up, but never who looked.`,
 	],
@@ -397,7 +397,7 @@ const ko: Copy = {
 		},
 		{
 			q: "무엇이 저장되나요?",
-			a: "디스크에는 아무것도 저장하지 않습니다. 공유 링크가 사이트를 다시 가져오지 않도록 리포트를 한 시간 동안 메모리에만 두었다가 잊어버립니다. AI 어시스턴트에서 실행한 검사는 익명 통계(성공 여부, 점수 구간, 남은 단계)만 남기며 주소는 남기지 않습니다.",
+			a: "리포트는 디스크에 저장하지 않습니다. 공유 링크가 사이트를 다시 가져오지 않도록 리포트를 한 시간 동안 메모리에만 두었다가 잊어버립니다. AI 어시스턴트에서 실행한 검사는 익명 통계(성공 여부, 점수 구간, 남은 단계)만 남기며 주소는 남기지 않습니다. MCP 도구 호출 횟수도 도구 이름과 합계만 저장하며(호출 내용은 저장하지 않음) /api/count 에서 공개됩니다.",
 		},
 	],
 	navHow: "작동 방식",
@@ -580,7 +580,7 @@ const ko: Copy = {
 	aboutH1: "검사기는 이렇게 작동합니다",
 	aboutBody: (base) => [
 		`검사 한 번마다 Citable은 사이트에서 최대 네 개의 주소를 가져옵니다: 해당 페이지, <code>/robots.txt</code>, <code>/llms.txt</code>, 사이트맵. <code>CitableBot/1.0 (+${base}/about)</code> 으로 자신을 밝히고, GET 요청만 보내며, 리다이렉트는 최대 다섯 번 따라가고, 최대 2MB까지 읽고, 80번과 443번 포트의 공개 주소에만 접근합니다.`,
-		`리포트는 공유 링크가 사이트를 다시 가져오지 않도록 한 시간 동안 메모리에 보관했다가 잊어버립니다. 디스크에는 아무것도 저장하지 않으며 데이터베이스도 계정도 없습니다. AI 어시스턴트에서 실행한 검사는 익명 통계(성공 여부, 점수 구간, 남은 단계)만 남기며 주소는 남기지 않습니다.`,
+		`리포트는 공유 링크가 사이트를 다시 가져오지 않도록 한 시간 동안 메모리에 보관했다가 잊어버립니다. 리포트는 디스크에 저장하지 않으며 리포트 데이터베이스도 계정도 없습니다. AI 어시스턴트에서 실행한 검사는 익명 통계(성공 여부, 점수 구간, 남은 단계)만 남기며 주소는 남기지 않습니다. MCP 도구를 호출할 때마다 Cloudflare Durable Object 저장소의 도구별 합계에 1이 더해집니다. 도구 이름과 숫자만 저장하며 호출 내용은 저장하지 않습니다. 합계는 /api/count 에서 공개됩니다.`,
 		`robots 규칙은 RFC 9309에 따라 읽습니다: 크롤러를 지정한 그룹, 없으면 <code>*</code> 그룹, 그리고 가장 길게 일치하는 규칙. Citable은 다른 크롤러인 척하지 않으므로, 일부 user agent를 막는 방화벽은 실제 크롤러를 다르게 취급할 수 있습니다.`,
 		`사이트는 쿠키 없는 통계(Flisk Analytics)로 페이지 조회 수와 어떤 링크·버튼이 클릭되는지를 셉니다. 쿠키도, 지문도, 방문자를 식별하는 것도 없습니다. 무작위 세션 ID는 탭의 메모리에만 있다가 탭과 함께 사라집니다. 리포트 주소는 페이지 경로의 일부이므로 어떤 사이트를 확인했는지는 남지만, 누가 확인했는지는 남지 않습니다.`,
 	],

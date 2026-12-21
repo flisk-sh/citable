@@ -14,7 +14,7 @@ import {
 } from "./guard";
 import { LANGS, type Lang, pickLang } from "./i18n";
 import { openSteps } from "./journey";
-import { handleMcp, isModern, versionError } from "./mcp";
+import { calledTools, handleMcp, isModern, versionError } from "./mcp";
 import {
 	type CheckOutcome,
 	logFixedId,
@@ -47,6 +47,13 @@ export interface AppOptions {
 	staticFiles?: string[];
 	/** Where each /mcp request is counted (the Worker's Analytics Engine); without it nothing is recorded. */
 	mcpMetrics?: McpMetrics;
+	/** Told the name of each known tool that is called, once the request is accepted (the Worker counts them). It must not throw or be waited for. */
+	onCall?: (
+		tool: string,
+		run: { waitUntil(p: Promise<unknown>): void },
+	) => void;
+	/** The number of MCP tool calls so far; undefined when it cannot be read. */
+	totalCalls?: () => Promise<number | undefined>;
 }
 
 const RESERVED_NAMES = [
@@ -457,6 +464,14 @@ export function createApp(options: AppOptions = {}) {
 		});
 	});
 
+	// What GEL's endowment check reads: the number of MCP tool calls so far.
+	app.get("/api/count", async (c) => {
+		const made = await options.totalCalls?.();
+		return made === undefined
+			? c.json({ error: "Count unavailable" }, 503)
+			: c.json({ made });
+	});
+
 	app.get("/mcp", (c) =>
 		c.text(
 			"Citable MCP: POST JSON-RPC here (Streamable HTTP, no session).",
@@ -528,6 +543,15 @@ export function createApp(options: AppOptions = {}) {
 			return c.json(refused, 400);
 		}
 		count(methodOf(body), 200);
+		// GEL's own checks (user agent "gel-...") are not someone using a tool.
+		if (!c.req.header("user-agent")?.startsWith("gel-")) {
+			let run: { waitUntil(p: Promise<unknown>): void } | undefined;
+			try {
+				run = c.executionCtx; // throws where there is none (the Bun server)
+			} catch {}
+			if (run)
+				for (const tool of calledTools(body)) options.onCall?.(tool, run);
+		}
 		logFixedId(body, c.req.header("user-agent"));
 		const answer = await handleMcp(
 			body,
