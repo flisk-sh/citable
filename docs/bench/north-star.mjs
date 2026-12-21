@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // North star: how often Citable's verdict on the seven AI answer crawlers agrees with the site's own robots.txt.
-//   node bench/north-star.mjs
+//   node docs/bench/north-star.mjs
 // For each site in SITES it asks the live checker (https://citable.flisk.si/api/check) which of the seven answer
 // crawlers may fetch the page, then reads the same site's robots.txt itself with an independent RFC 9309 matcher
 // (below, not Citable's code) and counts the crawlers where both say "allowed" or both say "blocked".

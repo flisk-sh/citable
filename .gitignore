@@ -18,5 +18,5 @@ public/
 services/app/web/public/*
 !services/app/web/public/_headers
 
-# Written by node bench/mcp.mjs (regenerated, never edited by hand)
-bench/mcp.json
+# Written by node docs/bench/mcp.mjs (regenerated, never edited by hand)
+docs/bench/mcp.json

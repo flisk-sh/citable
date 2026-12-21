@@ -56,7 +56,7 @@ The range request answers `206`.
 Measured 2026-12-05 → 2026-12-08: ~87,600 requests in 52 h, about **40,000 a day** — 40% of the free plan, with about
 two thirds of it the MCP handshake (`server/discover` alone is 44%) rather than any check. See
 [docs/mcp-baseline.md](docs/mcp-baseline.md) for the split and
-`node bench/mcp.mjs` to regenerate it.
+`node docs/bench/mcp.mjs` to regenerate it.
 
 Decided in advance, so a bad day is not a bad decision:
 
