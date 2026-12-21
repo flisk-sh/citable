@@ -145,6 +145,19 @@ const invalid = (id: JsonRpcRequest["id"], message: string) => ({
 	error: { code: -32600, message },
 });
 
+/** The names of the known tools a request body calls (one tools/call per request is answered, so at most one). */
+export function calledTools(body: unknown): string[] {
+	const one = (m: unknown) => {
+		const message = m as JsonRpcRequest | undefined;
+		return message?.method === "tools/call" &&
+			(message.params as { name?: unknown } | undefined)?.name ===
+				CHECK_SITE_TOOL.name
+			? [CHECK_SITE_TOOL.name]
+			: [];
+	};
+	return (Array.isArray(body) ? body.flatMap(one) : one(body)).slice(0, 1);
+}
+
 /** Answers one JSON-RPC message (or a batch); undefined when nothing is to be sent back (notifications). */
 export async function handleMcp(
 	body: unknown,

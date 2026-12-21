@@ -2,11 +2,21 @@
 // Settings come from [vars] in wrangler.toml. The how-it-works clip is too big for a Worker bundle, so
 // `bun run worker:assets` writes it to public/ and Cloudflare serves it as static assets (byte ranges included).
 import { createApp } from "./app";
+import { addCall, CallCounter, totalCalls } from "./counter.js";
 import { parseProxyMode } from "./guard";
 import { type AnalyticsEngineLike, analyticsMetrics } from "./metrics";
 import { safeFetch } from "./net";
 import { rangeResponse } from "./range";
 import { withSecurityHeaders } from "./security-headers";
+
+export { CallCounter };
+
+/** The part of a Durable Object namespace that src/counter.js uses. */
+interface CounterNamespace {
+	idFromName(name: string): unknown;
+	// biome-ignore lint/suspicious/noExplicitAny: the id type is the runtime's
+	get(id: any): { fetch(url: string, init?: RequestInit): Promise<Response> };
+}
 
 interface Env {
 	/** The static assets (public/); wrangler.toml sends /demo.mp4 here first so this Worker can answer byte ranges. */
@@ -19,6 +29,8 @@ interface Env {
 	CITABLE_MAX_CHECKS?: string;
 	/** Analytics Engine: one point per /mcp request, so handshakes can be told apart from tool calls. */
 	CITABLE_ANALYTICS?: AnalyticsEngineLike;
+	/** The Durable Object that counts MCP tool calls (src/counter.js): a tool name and a number. */
+	COUNTER?: CounterNamespace;
 }
 
 /** Static files this Worker answers itself, because Cloudflare's asset server ignores Range. */
@@ -28,6 +40,8 @@ export const RANGED_FILES = ["demo.mp4"];
 export const STATIC_FILES = ["demo.mp4", "demo.jpg"];
 
 let app: ReturnType<typeof createApp> | undefined;
+/** The count's Durable Object, taken from the newest request: the app is built once and outlives its first request. */
+let counter: CounterNamespace | undefined;
 
 export default {
 	async fetch(request: Request, env: Env, ctx: unknown): Promise<Response> {
@@ -44,6 +58,7 @@ function handle(
 		const name = new URL(request.url).pathname.slice(1);
 		if (env.ASSETS && RANGED_FILES.includes(name))
 			return ranged(request, env.ASSETS);
+		counter = env.COUNTER;
 		app ??= createApp({
 			publicUrl: env.CITABLE_PUBLIC_URL || undefined,
 			proxy: parseProxyMode(env.CITABLE_PROXY),
@@ -52,6 +67,10 @@ function handle(
 			maxChecks: Number(env.CITABLE_MAX_CHECKS) || undefined,
 			staticFiles: STATIC_FILES,
 			mcpMetrics: analyticsMetrics(env.CITABLE_ANALYTICS),
+			onCall: (tool, run) => {
+				if (counter) run.waitUntil(addCall(counter, tool));
+			},
+			totalCalls: async () => (counter ? totalCalls(counter) : undefined),
 			// Every hop is still checked against private addresses; the Worker has no TLS server name to pin with.
 			fetcher: (url, options) => safeFetch(url, { ...options, pin: false }),
 		});
