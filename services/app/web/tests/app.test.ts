@@ -160,7 +160,7 @@ describe("pages", () => {
 		expect(res.status).toBe(200);
 		const html = await res.text();
 		expect(html).toContain("acme.example");
-		expect(html).toContain("100<small>grade A");
+		expect(html).toContain("100<small>/100");
 		// A passing report is the best outcome, so it gets its own next step, not none: keep it, re-check it.
 		expect(html).toContain("Nothing to fix");
 		expect(html).toContain("claude.ai/directory/connectors/ai-search-checker");
@@ -210,6 +210,35 @@ describe("pages", () => {
 		expect(html).toContain("1 thing to fix, worth up to 5 points");
 		expect(html).toContain('<span class="gain">+5</span>');
 		expect(html).toContain("Fix first · 1");
+	});
+
+	it("draws the page as a crawler receives it, with a mark that leads to each fix", async () => {
+		const site = goodSite();
+		delete site["https://acme.example/llms.txt"];
+		const html = await (
+			await createApp({ fetcher: fakeFetcher(site) }).request("/acme.example")
+		).text();
+		expect(html).toContain("Your page, as an AI crawler receives it");
+		expect(html).toContain(
+			'<a class="mk" href="#fix-1" aria-label="See fix 1">1</a>',
+		);
+		expect(html).toContain('<li id="fix-1">');
+		expect(html).toContain("One fix would take it to <b>100</b>.");
+	});
+
+	it("says inside the drawing that a page refused to answer", async () => {
+		const site = goodSite();
+		site["https://acme.example/"] = {
+			...site["https://acme.example/"],
+			status: 403,
+		};
+		const html = await (
+			await createApp({ fetcher: fakeFetcher(site) }).request("/acme.example")
+		).text();
+		expect(html).toContain(
+			'<p class="noanswer">Partial report: the page answered 403',
+		);
+		expect(html).not.toContain('class="snip"');
 	});
 
 	it("offers share links for the score on each network", async () => {
@@ -306,7 +335,7 @@ describe("pages", () => {
 		expect(calls.filter((url) => url === target)).toHaveLength(2);
 
 		const cached = await app.request("/acme.example");
-		expect(await cached.text()).toContain('class="ring');
+		expect(await cached.text()).toContain('class="score"');
 		expect(calls.filter((url) => url === target)).toHaveLength(2);
 	});
 

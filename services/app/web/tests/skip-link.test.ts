@@ -13,7 +13,7 @@ describe("citable skip link", () => {
 		for (const html of pages) {
 			expect(html).toContain(`<body>${skip}`);
 			expect(html.indexOf(skip)).toBeLessThan(
-				html.indexOf('<header class="bar stage">'),
+				html.indexOf('<header class="bar">'),
 			);
 		}
 	});

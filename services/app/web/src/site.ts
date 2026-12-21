@@ -17,7 +17,7 @@ export const SITE = {
 	author: { name: "Flisk", url: "https://flisk.sh" },
 	/** An X handle with the @, or empty. */
 	twitter: "",
-	themeColor: { light: "#fbfaf7", dark: "#141413" },
+	themeColor: { light: "#f3f5f9", dark: "#0f131b" },
 	securityContact:
 		"https://github.com/flisk-sh/citable/security/advisories/new",
 	faq: [
