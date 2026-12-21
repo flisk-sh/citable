@@ -71,37 +71,22 @@ export interface Copy {
 	footerAbout: string;
 	footerGrow: string;
 	// home
-	pill: string;
 	h1Before: string;
 	h1Em: string;
 	h1After: string;
 	lede: (host: string) => string;
 	note: string;
 	tryLabel: string;
-	enginesLabel: string;
-	sample: {
-		aria: string;
-		label: string;
-		score: string;
-		grade: string;
-		summary: string;
-		rows: [string, string, string][];
-	};
-	stats: [string, string][];
-	filmKicker: string;
+	sampleLabel: string;
 	filmTitle: string;
 	filmSub: string;
 	filmCaption: string;
-	howKicker: string;
 	howTitle: string;
 	howSub: string;
 	steps: [string, string][];
-	afterFixes: string;
-	checksKicker: string;
 	checksTitle: string;
 	checksSub: string;
 	checks: [string, string][];
-	mcpKicker: string;
 	mcpTitle: string;
 	mcpSub: string;
 	/** The link to the Claude directory listing, the first way to add it. */
@@ -133,10 +118,7 @@ export interface Copy {
 	training: (allowed: number, blocked: number) => string;
 	partial: (status: string) => string;
 	fixFirst: string;
-	howToFix: string;
 	details: string;
-	ctaTitle: string;
-	ctaText: string;
 	/** A passing report gets its own card: keep it, and re-check it. */
 	winTitle: string;
 	winText: string;
@@ -154,12 +136,18 @@ export interface Copy {
 	shareTitle: string;
 	shareText: string;
 	badgeTitle: string;
-	badgeHint: string;
 	badgeAlt: (score: number) => string;
 	pointsByCheck: string;
-	checksByWeight: (n: number) => string;
-	splitLabel: { pass: string; warn: string; fail: string };
 	status: { pass: string; warn: string; fail: string; info: string };
+	/** The drawing of the page as a crawler receives it (received.ts). */
+	receivedTitle: string;
+	missing: { title: string; description: string; h1: string };
+	wordsReceived: (n: number) => string;
+	seeFix: (n: number) => string;
+	points: (n: number) => string;
+	/** `grade` and `to` are HTML. */
+	verdict: (grade: string, fixes: number, to: string) => string;
+	verdictClean: (grade: string) => string;
 	// prompts and share text
 	fixPrompt: (url: string, score: number) => string;
 	fixLine: string;
@@ -169,7 +157,6 @@ export interface Copy {
 	aboutTitle: string;
 	aboutDescription: string;
 	aboutCrumb: string;
-	aboutKicker: string;
 	aboutH1: string;
 	aboutBody: (base: string) => string[];
 	aboutQuestions: string;
@@ -191,7 +178,6 @@ const en: Copy = {
 	footerBuilt: "built and run with",
 	footerAbout: "About the checker",
 	footerGrow: "Next step: get your first customers on",
-	pill: "Open source · with an MCP server",
 	h1Before: "Can AI answers ",
 	h1Em: "cite",
 	h1After: " your site?",
@@ -199,45 +185,12 @@ const en: Copy = {
 		`Put <b>${host}/</b> in front of any address. Citable reads your page like AI crawlers do and tells you what keeps it out of their answers, with the fix.`,
 	note: "<b>●</b> Free score in seconds · No signup · No page saved",
 	tryLabel: "Try",
-	enginesLabel: "Checked crawler by crawler for",
-	sample: {
-		aria: "A sample report",
-		label: "Sample report",
-		score: "Score 41 of 100",
-		grade: "grade D",
-		summary: "3 things to fix, worth up to 34 points",
-		rows: [
-			[
-				"AI crawlers allowed",
-				"+18",
-				"robots.txt blocks OAI-SearchBot and Claude-SearchBot",
-			],
-			[
-				"Readable without JavaScript",
-				"+11",
-				"Only 40 words in the HTML before scripts run",
-			],
-			["llms.txt", "+5", "Not found at /llms.txt"],
-			[
-				"Title and description",
-				"10 / 10",
-				"Both present, at lengths engines show",
-			],
-		],
-	},
-	stats: [
-		["10", "checks, weighted by what decides a citation"],
-		["", "answer-engine crawlers, read one by one"],
-		["4", "requests at most, all of them GETs"],
-		["0", "accounts, models or stored pages"],
-	],
-	filmKicker: "See it run",
+	sampleLabel: "Sample report",
 	filmTitle: "From address to fix in 23 seconds.",
 	filmSub:
 		"Type the prefix, read the score, open a fix, and hand the whole list to your own AI.",
 	filmCaption:
-		"A 23-second film: citable.flisk.si/ is typed in front of stripe.com in a browser, the report scores it 96 out of 100, the camera moves to a check and its fix, and a click on Ask Claude hands the fixes to your own AI.",
-	howKicker: "How it works",
+		"A 23-second film: citable.flisk.si/ is typed in front of vercel.com in a browser, the report scores it 93 out of 100, the camera moves to a check and its fix, and a click on Ask Claude hands the fixes to your own AI.",
 	howTitle: "One address, one honest report.",
 	howSub:
 		"No account, no browser extension, no model guessing. Citable fetches what a crawler fetches and reads it the same way.",
@@ -255,8 +208,6 @@ const en: Copy = {
 			"Each problem comes with the exact change to make, and a button that hands the list to your own AI.",
 		],
 	],
-	afterFixes: "after the fixes",
-	checksKicker: "What it checks",
 	checksTitle: "Ten checks, scored out of 100.",
 	checksSub:
 		"Weighted by how much each one decides whether an answer engine can quote you at all.",
@@ -284,7 +235,6 @@ const en: Copy = {
 		["llms.txt", "A short map of the site written for language models."],
 		["Response time", "Time to first byte, which crawlers on a budget notice."],
 	],
-	mcpKicker: "In your AI",
 	mcpTitle: "Ask your assistant directly.",
 	mcpSub: "Citable is also an MCP server. Add it once, then ask, for example:",
 	mcpConnect: "Add Citable (AI Search Checker) to Claude",
@@ -317,11 +267,7 @@ const en: Copy = {
 	partial: (status) =>
 		`Partial report: the page answered ${status}, so its contents were not checked.`,
 	fixFirst: "Fix first",
-	howToFix: "How to fix",
 	details: "Details",
-	ctaTitle: "Fix it with your AI",
-	ctaText:
-		"Citable never calls a model. Hand the list to yours, with the exact fixes.",
 	winTitle: "Nothing to fix — keep it that way",
 	winText:
 		"AI crawlers can read this page today. What breaks it is a change nobody re-checks: a new robots.txt, a redesign, a move to another host. Check it again after the next change.",
@@ -341,12 +287,22 @@ const en: Copy = {
 	shareText:
 		"Opens the network in a new tab with the link. Citable receives nothing.",
 	badgeTitle: "Show the score",
-	badgeHint: "Click the code to select it",
 	badgeAlt: (score) => `AI search score ${score}`,
 	pointsByCheck: "Points by check",
-	checksByWeight: (n) => `${n} checks, by weight`,
-	splitLabel: { pass: "passing", warn: "to improve", fail: "to fix" },
 	status: { pass: "Pass", warn: "Improve", fail: "Fix", info: "Note" },
+	receivedTitle: "Your page, as an AI crawler receives it",
+	missing: {
+		title: "No title",
+		description: "No description",
+		h1: "No main heading",
+	},
+	wordsReceived: (n) =>
+		`${n.toLocaleString("en-US")} ${n === 1 ? "word" : "words"} of text without JavaScript`,
+	seeFix: (n) => `See fix ${n}`,
+	points: (n) => `${n === 1 ? "point" : "points"}`,
+	verdict: (grade, fixes, to) =>
+		`${grade}. ${fixes === 1 ? "One fix" : `${fixes} fixes`} would take it to ${to}.`,
+	verdictClean: (grade) => `${grade}. AI crawlers can read and cite this page.`,
 	fixPrompt: (url, score) =>
 		`Citable checked ${url} for AI search (score ${score}/100). Help me fix these, most important first, with the exact code or config to change:`,
 	fixLine: "Suggested fix",
@@ -357,7 +313,6 @@ const en: Copy = {
 	aboutDescription:
 		"How Citable checks a site for AI search: what it fetches, the crawler it sends, what it stores, and answers to common questions.",
 	aboutCrumb: "About",
-	aboutKicker: "About",
 	aboutH1: "How the checker works",
 	aboutBody: (base) => [
 		`For each check, Citable fetches at most four addresses from the site: the page, <code>/robots.txt</code>, <code>/llms.txt</code> and the sitemap. It identifies itself as <code>CitableBot/1.0 (+${base}/about)</code>, sends only GET requests, follows at most five redirects, reads at most 2 MB, and only reaches public addresses on ports 80 and 443.`,
@@ -410,7 +365,6 @@ const ko: Copy = {
 	footerBuilt: "제작 및 운영:",
 	footerAbout: "검사기 소개",
 	footerGrow: "다음 단계: 첫 고객 만나기",
-	pill: "오픈 소스 · MCP 서버 제공",
 	h1Before: "AI 답변이 내 사이트를 ",
 	h1Em: "인용",
 	h1After: "할 수 있을까요?",
@@ -418,45 +372,12 @@ const ko: Copy = {
 		`어떤 주소든 앞에 <b>${host}/</b>를 붙이세요. Citable이 AI 크롤러처럼 페이지를 읽고, 답변에서 빠지는 이유와 해결 방법을 알려 드립니다.`,
 	note: "<b>●</b> 몇 초 만에 무료 점수 · 가입 불필요 · 페이지 저장 없음",
 	tryLabel: "예시",
-	enginesLabel: "크롤러별로 확인하는 대상:",
-	sample: {
-		aria: "샘플 리포트",
-		label: "샘플 리포트",
-		score: "100점 만점에 41점",
-		grade: "D등급",
-		summary: "수정할 항목 3개, 최대 34점 상승 가능",
-		rows: [
-			[
-				"AI 크롤러 허용",
-				"+18",
-				"robots.txt가 OAI-SearchBot과 Claude-SearchBot을 차단합니다",
-			],
-			[
-				"JavaScript 없이 읽기 가능",
-				"+11",
-				"스크립트 실행 전 HTML에는 40단어뿐입니다",
-			],
-			["llms.txt", "+5", "/llms.txt 에서 찾을 수 없습니다"],
-			[
-				"제목과 설명",
-				"10 / 10",
-				"둘 다 있으며 검색 엔진이 보여 주는 길이입니다",
-			],
-		],
-	},
-	stats: [
-		["10", "인용 여부를 좌우하는 정도에 따라 가중치를 준 검사"],
-		["", "답변 엔진 크롤러를 하나씩 확인"],
-		["4", "요청은 최대 네 번, 모두 GET"],
-		["0", "계정, 모델, 저장된 페이지"],
-	],
-	filmKicker: "직접 보기",
+	sampleLabel: "샘플 리포트",
 	filmTitle: "주소 입력부터 수정까지 23초.",
 	filmSub:
 		"접두사를 붙이고, 점수를 확인하고, 수정 방법을 열고, 전체 목록을 내 AI에게 넘겨 보세요.",
 	filmCaption:
-		"23초 영상: 브라우저에서 stripe.com 앞에 citable.flisk.si/ 를 입력하면 리포트가 100점 만점에 96점을 매기고, 화면이 한 검사와 그 수정 방법으로 이동하며, 'Claude에 물어보기'를 누르면 수정 목록이 내 AI에게 전달됩니다.",
-	howKicker: "작동 방식",
+		"23초 영상: 브라우저에서 vercel.com 앞에 citable.flisk.si/ 를 입력하면 리포트가 100점 만점에 93점을 매기고, 화면이 한 검사와 그 수정 방법으로 이동하며, 'Claude에 물어보기'를 누르면 수정 목록이 내 AI에게 전달됩니다.",
 	howTitle: "주소 하나, 정직한 리포트 하나.",
 	howSub:
 		"계정도, 브라우저 확장 프로그램도, 모델의 추측도 없습니다. Citable은 크롤러가 가져오는 것을 가져와 크롤러와 같은 방식으로 읽습니다.",
@@ -474,8 +395,6 @@ const ko: Copy = {
 			"각 문제마다 정확한 수정 방법과 목록을 내 AI에게 넘기는 버튼이 함께 나옵니다.",
 		],
 	],
-	afterFixes: "수정 후",
-	checksKicker: "검사 항목",
 	checksTitle: "열 가지 검사, 100점 만점.",
 	checksSub:
 		"각 항목이 답변 엔진이 내 사이트를 인용할 수 있는지를 얼마나 좌우하는지에 따라 가중치를 둡니다.",
@@ -503,7 +422,6 @@ const ko: Copy = {
 			"첫 바이트까지의 시간으로, 제한된 예산으로 움직이는 크롤러가 신경 씁니다.",
 		],
 	],
-	mcpKicker: "내 AI에서",
 	mcpTitle: "어시스턴트에게 바로 물어보세요.",
 	mcpSub: "Citable은 MCP 서버이기도 합니다. 한 번 추가한 뒤 이렇게 물어보세요:",
 	mcpConnect: "Claude에 Citable (AI Search Checker) 추가하기",
@@ -536,11 +454,7 @@ const ko: Copy = {
 	partial: (status) =>
 		`부분 리포트: 페이지가 ${status}(으)로 응답해 내용은 검사하지 못했습니다.`,
 	fixFirst: "먼저 수정",
-	howToFix: "해결 방법",
 	details: "자세히",
-	ctaTitle: "내 AI로 고치기",
-	ctaText:
-		"Citable은 모델을 호출하지 않습니다. 정확한 수정 방법이 담긴 목록을 내 AI에게 넘기세요.",
 	winTitle: "고칠 것이 없습니다 — 이 상태를 유지하세요",
 	winText:
 		"지금은 AI 크롤러가 이 페이지를 읽을 수 있습니다. 이것을 깨뜨리는 것은 아무도 다시 확인하지 않는 변경입니다: 새 robots.txt, 리디자인, 호스팅 이동. 다음 변경 후에 다시 확인하세요.",
@@ -560,12 +474,23 @@ const ko: Copy = {
 	shareText:
 		"링크와 함께 새 탭에서 해당 네트워크가 열립니다. Citable은 아무것도 받지 않습니다.",
 	badgeTitle: "점수 배지 달기",
-	badgeHint: "코드를 클릭하면 선택됩니다",
 	badgeAlt: (score) => `AI 검색 점수 ${score}`,
 	pointsByCheck: "검사별 점수",
-	checksByWeight: (n) => `검사 ${n}개, 가중치순`,
-	splitLabel: { pass: "통과", warn: "개선 필요", fail: "수정 필요" },
 	status: { pass: "통과", warn: "개선", fail: "수정", info: "참고" },
+	receivedTitle: "AI 크롤러가 받는 내 페이지",
+	missing: {
+		title: "제목 없음",
+		description: "설명 없음",
+		h1: "주 제목(h1) 없음",
+	},
+	wordsReceived: (n) =>
+		`JavaScript 없이 읽히는 단어 ${n.toLocaleString("en-US")}개`,
+	seeFix: (n) => `수정 ${n} 보기`,
+	points: () => "점",
+	verdict: (grade, fixes, to) =>
+		`${grade}. ${fixes}가지를 수정하면 ${to}점이 됩니다.`,
+	verdictClean: (grade) =>
+		`${grade}. AI 크롤러가 이 페이지를 읽고 인용할 수 있습니다.`,
 	fixPrompt: (url, score) =>
 		`Citable이 ${url}을(를) AI 검색 기준으로 검사했습니다(점수 ${score}/100). 중요한 것부터 순서대로, 바꿔야 할 정확한 코드나 설정과 함께 고치도록 도와주세요. 한국어로 답해 주세요:`,
 	fixLine: "권장 수정",
@@ -576,7 +501,6 @@ const ko: Copy = {
 	aboutDescription:
 		"Citable이 AI 검색을 위해 사이트를 검사하는 방법: 무엇을 가져오는지, 어떤 크롤러를 보내는지, 무엇을 저장하는지, 자주 묻는 질문.",
 	aboutCrumb: "소개",
-	aboutKicker: "소개",
 	aboutH1: "검사기는 이렇게 작동합니다",
 	aboutBody: (base) => [
 		`검사 한 번마다 Citable은 사이트에서 최대 네 개의 주소를 가져옵니다: 해당 페이지, <code>/robots.txt</code>, <code>/llms.txt</code>, 사이트맵. <code>CitableBot/1.0 (+${base}/about)</code> 으로 자신을 밝히고, GET 요청만 보내며, 리다이렉트는 최대 다섯 번 따라가고, 최대 2MB까지 읽고, 80번과 443번 포트의 공개 주소에만 접근합니다.`,

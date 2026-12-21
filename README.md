@@ -6,7 +6,7 @@
 https://stripe.com/pricing  →  https://citable.flisk.si/stripe.com/pricing
 ```
 
-[![How Citable works: put citable.flisk.si/ in front of stripe.com, get a score with each check and its fix, then hand the fixes to your own AI](docs/demo.gif)](https://citable.flisk.si)
+[![How Citable works: put citable.flisk.si/ in front of vercel.com, get a score with each check and its fix, then hand the fixes to your own AI](docs/demo.gif)](https://citable.flisk.si)
 
 Citable reads the page the way ChatGPT search, Claude, Perplexity, Google AI Overviews and Copilot's crawlers do, scores it out of 100, and says what keeps it out of their answers, with the fix.
 

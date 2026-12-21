@@ -8,19 +8,19 @@
 	"posterAt": 9,
 	"shots": [
 		{
-			"name": "stripe",
-			"url": "https://stripe.com/",
+			"name": "vercel",
+			"url": "https://vercel.com/",
 			"settle": 4,
 			"maxHeight": 1200
 		},
 		{
 			"name": "report",
-			"url": "https://citable.flisk.si/stripe.com",
+			"url": "https://citable.flisk.si/vercel.com",
 			"settle": 6,
 			"rects": {
-				"score": ".summary",
-				"fixcheck": ".check.warn, .check.fail",
-				"ask": ".cta",
+				"score": "section.two",
+				"fixcheck": "#fix-1",
+				"ask": ".row",
 				"claude": "a.btn[href^='https://claude.ai']"
 			}
 		}
@@ -42,11 +42,11 @@
 			"kind": "browser",
 			"dur": 4.2,
 			"fadeIn": true,
-			"tab": "stripe.com",
+			"tab": "vercel.com",
 			"imgs": [
 				[
 					0,
-					"shots/stripe.png"
+					"shots/vercel.png"
 				],
 				[
 					2.4,
@@ -54,8 +54,8 @@
 				]
 			],
 			"omni": {
-				"from": "stripe.com",
-				"to": "citable.flisk.si/stripe.com",
+				"from": "vercel.com",
+				"to": "citable.flisk.si/vercel.com",
 				"at": 0.7,
 				"dur": 1.3
 			},
@@ -105,8 +105,8 @@
 		{
 			"kind": "browser",
 			"dur": 4.0,
-			"tab": "stripe.com \u00b7 Citable",
-			"url": "citable.flisk.si/stripe.com",
+			"tab": "vercel.com \u00b7 Citable",
+			"url": "citable.flisk.si/vercel.com",
 			"imgs": [
 				[
 					0,
@@ -124,11 +124,11 @@
 				],
 				[
 					1.0,
-					"@report.score:w1.7"
+					"@report.score:w1.18"
 				],
 				[
 					3.3,
-					"@report.score:w1.7"
+					"@report.score:w1.18"
 				],
 				[
 					4.0,
@@ -158,8 +158,8 @@
 		{
 			"kind": "browser",
 			"dur": 4.6,
-			"tab": "stripe.com \u00b7 Citable",
-			"url": "citable.flisk.si/stripe.com",
+			"tab": "vercel.com \u00b7 Citable",
+			"url": "citable.flisk.si/vercel.com",
 			"imgs": [
 				[
 					0,
@@ -214,8 +214,8 @@
 			"kind": "browser",
 			"dur": 4.4,
 			"fadeOut": true,
-			"tab": "stripe.com \u00b7 Citable",
-			"url": "citable.flisk.si/stripe.com",
+			"tab": "vercel.com \u00b7 Citable",
+			"url": "citable.flisk.si/vercel.com",
 			"imgs": [
 				[
 					0,
