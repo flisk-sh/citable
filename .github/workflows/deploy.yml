@@ -19,7 +19,15 @@ jobs:
     with:
       url: https://citable.flisk.si
       directory: services/app/web
+      # Writes the files under public/ that git ignores (worker-assets.ts). Without them every redirected Claude question
+      # gets a 404 from the Worker and counts against the 100,000 free requests a day (2026-12-21: 121,000).
+      build: bun run --cwd services/app/web worker:assets
       test: bun test services/app/web/tests
+      checks: |
+        / 200
+        /mcp-lists/claude-code-discover.json 200 server-discover-probe-1
+        /mcp-lists/claude-code-tools.json 200 check_site
+        /demo.jpg 200
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
