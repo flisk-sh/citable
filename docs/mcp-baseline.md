@@ -9,10 +9,10 @@ the fact.
 ## Run it
 
 ```bash
-CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... node bench/mcp.mjs
+CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... node docs/bench/mcp.mjs
 ```
 
-It writes `bench/mcp.json` (method totals, `tools/call` per day, calls per client label). The token is a Cloudflare API
+It writes `docs/bench/mcp.json` (method totals, `tools/call` per day, calls per client label). The token is a Cloudflare API
 token with **Account → Analytics → Read**; nothing else is needed. The dataset also opens in
 Workers & Pages → Analytics Engine → Studio if a person just wants to look.
 

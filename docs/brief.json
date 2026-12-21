@@ -3,7 +3,7 @@
     "value": 1,
     "unit": "share of crawler verdicts matching robots.txt",
     "measuredAt": "2026-11-29",
-    "source": "bench/north-star.json"
+    "source": "docs/bench/north-star.json"
   },
   "who": {
     "value": 189,
@@ -15,13 +15,13 @@
     "value": 14,
     "unit": "of 23 popular sites fail at least one check",
     "measuredAt": "2026-11-29",
-    "source": "bench/north-star.json"
+    "source": "docs/bench/north-star.json"
   },
   "how": {
     "value": 11,
     "unit": "checks in each report",
     "measuredAt": "2026-11-29",
-    "source": "bench/north-star.json"
+    "source": "docs/bench/north-star.json"
   },
   "where": {
     "value": 1,

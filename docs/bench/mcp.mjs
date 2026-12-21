@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Writes bench/mcp.json: the MCP funnel behind docs/mcp-baseline.md — how requests split by JSON-RPC method, how many
+// Writes docs/bench/mcp.json: the MCP funnel behind docs/mcp-baseline.md — how requests split by JSON-RPC method, how many
 // are real check_site calls per day, and which client labels made them.
 //
 // The numbers come from the Workers Analytics Engine dataset `citable_mcp`, which the Worker writes one point to per
 // /mcp request (services/app/web/src/metrics.ts). Reading it needs a Cloudflare API token with "Account Analytics:Read"
 // (My Profile → API Tokens) and the account id:
 //
-//   CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... node bench/mcp.mjs
+//   CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... node docs/bench/mcp.mjs
 //
 // Analytics Engine keeps a rolling window, not history: run this weekly (or before any decision that cites it), or the
 // baseline is gone. Nothing here is written by hand; the file is regenerated whole.
@@ -14,7 +14,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;
 if (!account || !token) {
@@ -62,6 +62,6 @@ const out = {
   dailyCalls,
   callsByClient,
 };
-writeFileSync(join(root, "bench/mcp.json"), `${JSON.stringify(out, null, 2)}\n`);
+writeFileSync(join(root, "docs/bench/mcp.json"), `${JSON.stringify(out, null, 2)}\n`);
 // Static on purpose: the counts are in the file, and a log line built from API data trips Sonar's log-injection rule.
-console.log("Wrote bench/mcp.json.");
+console.log("Wrote docs/bench/mcp.json.");
