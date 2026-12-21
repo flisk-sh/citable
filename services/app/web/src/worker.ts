@@ -40,6 +40,8 @@ export const RANGED_FILES = ["demo.mp4"];
 export const STATIC_FILES = ["demo.mp4", "demo.jpg"];
 
 let app: ReturnType<typeof createApp> | undefined;
+/** The count's Durable Object, taken from the newest request: the app is built once and outlives its first request. */
+let counter: CounterNamespace | undefined;
 
 export default {
 	async fetch(request: Request, env: Env, ctx: unknown): Promise<Response> {
@@ -56,6 +58,7 @@ function handle(
 		const name = new URL(request.url).pathname.slice(1);
 		if (env.ASSETS && RANGED_FILES.includes(name))
 			return ranged(request, env.ASSETS);
+		counter = env.COUNTER;
 		app ??= createApp({
 			publicUrl: env.CITABLE_PUBLIC_URL || undefined,
 			proxy: parseProxyMode(env.CITABLE_PROXY),
@@ -64,13 +67,10 @@ function handle(
 			maxChecks: Number(env.CITABLE_MAX_CHECKS) || undefined,
 			staticFiles: STATIC_FILES,
 			mcpMetrics: analyticsMetrics(env.CITABLE_ANALYTICS),
-			onCall: env.COUNTER
-				? (tool, run) =>
-						run.waitUntil(addCall(env.COUNTER as CounterNamespace, tool))
-				: undefined,
-			totalCalls: env.COUNTER
-				? () => totalCalls(env.COUNTER as CounterNamespace)
-				: undefined,
+			onCall: (tool, run) => {
+				if (counter) run.waitUntil(addCall(counter, tool));
+			},
+			totalCalls: async () => (counter ? totalCalls(counter) : undefined),
 			// Every hop is still checked against private addresses; the Worker has no TLS server name to pin with.
 			fetcher: (url, options) => safeFetch(url, { ...options, pin: false }),
 		});
