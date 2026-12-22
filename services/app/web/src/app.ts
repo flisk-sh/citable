@@ -61,6 +61,7 @@ const RESERVED_NAMES = [
 	"ko",
 	"check",
 	"about",
+	"privacy",
 	"badge",
 	"api",
 	"mcp",
