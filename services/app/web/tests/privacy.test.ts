@@ -30,6 +30,9 @@ describe("privacy page", () => {
 		expect(page).toContain("<h1>Privacy at citable.flisk.si</h1>");
 		expect(page).toContain("<code>lang</code>");
 		expect(page).toContain("citable_mcp");
+		// There is no Korean page: no alternate, and the menu does not link to /ko/privacy.
+		expect(page).not.toContain("/ko/privacy");
+		expect(page).not.toContain('hreflang="ko" href');
 	});
 
 	it("is linked from every footer with the Flisk terms", () => {
