@@ -31,6 +31,8 @@ export interface PageMeta {
 	/** 140 to 160 characters. */
 	description: string;
 	noindex?: boolean;
+	/** The page exists in English only: no Korean alternate, and the language menu sends Korean to the home page. */
+	englishOnly?: boolean;
 	/** Extra JSON-LD nodes for this page, added to the site's own graph. */
 	jsonLd?: object[];
 	/** Breadcrumbs after Home, for BreadcrumbList JSON-LD. */
@@ -53,9 +55,13 @@ export function head(base: string, page: PageMeta, lang: Lang = "en"): string {
 		`<title>${esc(title)}</title>`,
 		`<meta name="description" content="${esc(page.description)}">`,
 		`<link rel="canonical" href="${esc(url)}">`,
-		`<link rel="alternate" hreflang="en" href="${esc(at("en"))}">`,
-		`<link rel="alternate" hreflang="ko" href="${esc(at("ko"))}">`,
-		`<link rel="alternate" hreflang="x-default" href="${esc(at("en"))}">`,
+		...(page.englishOnly
+			? []
+			: [
+					`<link rel="alternate" hreflang="en" href="${esc(at("en"))}">`,
+					`<link rel="alternate" hreflang="ko" href="${esc(at("ko"))}">`,
+					`<link rel="alternate" hreflang="x-default" href="${esc(at("en"))}">`,
+				]),
 		page.noindex
 			? '<meta name="robots" content="noindex">'
 			: '<meta name="robots" content="index,follow,max-image-preview:large">',
