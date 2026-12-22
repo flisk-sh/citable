@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { createApp } from "../src/app";
 import { ASSETS } from "../src/assets.generated";
+import { ICONS as DELIVERED } from "../src/icons.generated";
 import { CHECK_SITE_TOOL } from "../src/mcp";
 import { ICONS } from "../src/seo";
 import { serverCard } from "../src/server-card";
@@ -221,5 +222,13 @@ describe("server.json for the MCP Registry", () => {
 			"remotes",
 		] as const)
 			expect(registry[key]).toEqual(card[key]);
+	});
+});
+
+describe("icons", () => {
+	it("serves the icon files that flisk-sh/flisk-emoji delivers, and no others", () => {
+		const { "og.png": _share, ...icons } = ASSETS;
+		expect(icons).toEqual(DELIVERED);
+		expect(Object.keys(DELIVERED).length).toBe(6);
 	});
 });
