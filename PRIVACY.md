@@ -28,6 +28,7 @@ Flisk is an open-source GitHub organisation. This page names no company and no p
 - **Cloudflare** runs the site (Workers, the cache, logs, Analytics Engine) and sees every request, including your IP address, as a hosting provider does.
 - **Flisk Analytics** (`https://flisk.sh/a.js`), our own tool, counts pageviews and clicks for this site. The repository describes it as cookieless. Its script is served from another repository and was not read for this page.
 - **Flisk's shared header and footer scripts** (`https://flisk.si/assets/bar.js` and `footer.js`) are loaded on every page. They are served from another repository and were not read for this page, so this page cannot say what they do beyond showing a bar and footer.
+- **Flisk Sans**, the typeface, loads its stylesheet from `https://flisk.si` and its font files from GitHub (`raw.githubusercontent.com`), so GitHub receives your IP address.
 - **DevHunt**: the footer shows a badge image loaded from `devhunt.org`, which sees that request.
 - **The sites you check** see a request from `CitableBot/1.0`.
 - **Claude connector**: when you use Citable from Claude, requests to `/mcp` come from Anthropic's servers, so the address Citable sees is Anthropic's, and those calls share one rate limit.
