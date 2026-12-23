@@ -144,7 +144,7 @@ ${head(base, meta, lang)}
 <style>${STYLE}</style><script defer data-domain="citable.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Citable" data-icon="citable" data-accent="#2d4cc8" data-text="Check whether AI assistants can read and cite any website." defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head><body><a class="skip-link" href="#main">Skip to content</a>
 <header class="bar"><div class="wrap"><a class="brand" href="${home}/"><img src="${root}/${ICONS.svg}" alt="" width="28" height="28">${SITE.name}</a>${search === undefined ? "" : form(publicUrl, lang, search)}<nav><a href="${home}/#how">${c.navHow}</a><a href="${home}/about">${c.navAbout}</a><a href="${SITE.repo}">GitHub</a></nav>${languagePicker(publicUrl, lang, meta.englishOnly ? "" : meta.path)}</div></header>
 <main id="main">${body}</main>
-<footer><div class="wrap"><span>${SITE.name} ${c.footerNote}</span><span><a href="${SITE.repo}">${c.footerOpen}</a> · ${c.footerBuilt} <a href="${SITE.author.url}">Flisk</a> · <a href="${home}/about">${c.footerAbout}</a> · <a href="${root}/privacy">${c.footerPrivacy}</a> · <a href="https://flisk.si/terms/">${c.footerTerms}</a></span><span>${c.footerGrow} <a href="https://grow.flisk.si/">grow.flisk.si</a></span><span class="badge"><a href="https://devhunt.org/tool/citable" target="_blank" rel="noopener" title="Citable on DevHunt"><img src="https://devhunt.org/badge/citable.svg" alt="Citable - Featured on DevHunt" width="220" height="54" loading="lazy"></a></span></div></footer>
+<footer><div class="wrap"><span>${SITE.name} ${c.footerNote}</span><span><a href="${SITE.repo}">${c.footerOpen}</a> · ${c.footerBuilt} <a href="${SITE.author.url}">Flisk</a> · <a href="${home}/about">${c.footerAbout}</a> · <a href="https://flisk.si/privacy/">${c.footerPrivacy}</a> · <a href="https://flisk.si/terms/">${c.footerTerms}</a></span><span>${c.footerGrow} <a href="https://grow.flisk.si/">grow.flisk.si</a></span><span class="badge"><a href="https://devhunt.org/tool/citable" target="_blank" rel="noopener" title="Citable on DevHunt"><img src="https://devhunt.org/badge/citable.svg" alt="Citable - Featured on DevHunt" width="220" height="54" loading="lazy"></a></span></div></footer>
 <script>${LANG_MENU_JS}</script>
 </body></html>`;
 }
@@ -453,27 +453,6 @@ export function aboutPage(publicUrl: string, lang: Lang = "en"): string {
 ${body.map((p) => `<p>${p}</p>`).join("\n")}
 <h2>${c.aboutQuestions}</h2>
 <dl>${c.faq.map((f) => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join("")}</dl></div>`,
-	);
-}
-
-/** The privacy page: the body is PRIVACY.md as HTML (src/markdown.ts), written to public/privacy.html at deploy. */
-export function privacyPage(
-	publicUrl: string,
-	title: string,
-	bodyHtml: string,
-): string {
-	return layout(
-		publicUrl,
-		"en",
-		{
-			path: "privacy",
-			englishOnly: true,
-			title: "Privacy",
-			description:
-				"What Citable stores, which cookie it sets, which outside services it loads, and what this page could not read.",
-			crumbs: [{ name: "Privacy", path: "privacy" }],
-		},
-		`<div class="wrap narrow prose"><h1>${esc(title)}</h1>\n${bodyHtml}</div>`,
 	);
 }
 

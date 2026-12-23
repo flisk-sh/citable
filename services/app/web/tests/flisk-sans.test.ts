@@ -2,8 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { createApp } from "../src/app";
 import { securityHeaders } from "../src/guard";
-import { markdownTitle, markdownToHtml } from "../src/markdown";
-import { aboutPage, homePage, privacyPage } from "../src/ui";
+import { aboutPage, homePage } from "../src/ui";
 import { fakeFetcher, goodSite } from "./fixtures";
 
 const SITE = "https://citable.flisk.si/";
@@ -27,7 +26,6 @@ const pages: Record<string, string> = {
 	"not found": homePage(SITE, true),
 	about: aboutPage(SITE),
 	"about ko": aboutPage(SITE, "ko"),
-	privacy: privacyPage(SITE, markdownTitle(md), markdownToHtml(md)),
 	"served home": await served("/"),
 	"served about": await served("/about"),
 	"served report": await served("/example.com"),

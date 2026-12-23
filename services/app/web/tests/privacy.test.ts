@@ -1,14 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
-import { markdownTitle, markdownToHtml } from "../src/markdown";
-import { aboutPage, privacyPage } from "../src/ui";
+import { markdownToHtml } from "../src/markdown";
+import { aboutPage } from "../src/ui";
 
-const md = readFileSync(
-	new URL("../../../../PRIVACY.md", import.meta.url),
-	"utf8",
-);
-
-describe("privacy page", () => {
+describe("privacy", () => {
 	it("draws headings, lists, code and links, and escapes the rest", () => {
 		const html = markdownToHtml(
 			"# T\n\n## H\n\nA `b` <i> [x](https://e.com/)\n\n- one\n- two\n",
@@ -21,23 +15,9 @@ describe("privacy page", () => {
 		expect(html).not.toContain("<h1>");
 	});
 
-	it("is built from PRIVACY.md and carries its facts", () => {
-		const page = privacyPage(
-			"https://citable.flisk.si/",
-			markdownTitle(md),
-			markdownToHtml(md),
-		);
-		expect(page).toContain("<h1>Privacy at citable.flisk.si</h1>");
-		expect(page).toContain("<code>lang</code>");
-		expect(page).toContain("citable_mcp");
-		// There is no Korean page: no alternate, and the menu does not link to /ko/privacy.
-		expect(page).not.toContain("/ko/privacy");
-		expect(page).not.toContain('hreflang="ko" href');
-	});
-
 	it("is linked from every footer with the Flisk terms", () => {
 		const page = aboutPage("https://citable.flisk.si/");
-		expect(page).toContain('href="/privacy"');
+		expect(page).toContain('href="https://flisk.si/privacy/"');
 		expect(page).toContain('href="https://flisk.si/terms/"');
 	});
 });
