@@ -17,3 +17,10 @@ for (const [name, body] of Object.entries(await staticLists())) {
 	writeFileSync(join(out, name), body);
 	console.log(`public/${name}`);
 }
+
+// One privacy notice for every Flisk site (flisk-sh/gel ADR 0023). public/ is not in git, so the file is written here.
+writeFileSync(
+	join(out, "_redirects"),
+	"/privacy https://flisk.si/privacy/ 301\n/privacy/ https://flisk.si/privacy/ 301\n",
+);
+console.log("public/_redirects");
