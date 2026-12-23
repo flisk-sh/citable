@@ -1,12 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
 import { markdownToHtml } from "../src/markdown";
 import { aboutPage } from "../src/ui";
-
-const md = readFileSync(
-	new URL("../../../../PRIVACY.md", import.meta.url),
-	"utf8",
-);
 
 describe("privacy", () => {
 	it("draws headings, lists, code and links, and escapes the rest", () => {
@@ -20,7 +14,6 @@ describe("privacy", () => {
 		expect(html).toContain("<ul><li>one</li><li>two</li></ul>");
 		expect(html).not.toContain("<h1>");
 	});
-
 
 	it("is linked from every footer with the Flisk terms", () => {
 		const page = aboutPage("https://citable.flisk.si/");
