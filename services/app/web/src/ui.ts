@@ -9,10 +9,10 @@ import { SITE } from "./site";
 export const EXAMPLES = ["stripe.com", "vercel.com", "nytimes.com", "flisk.sh"];
 
 const STYLE = `
-:root{--bg:#f3f5f9;--card:#fff;--surface:#fff;--sunk:#e7ebf3;--fg:#131a2a;--muted:#5a6377;--line:#d6dbe6;--accent:#2d4cc8;--accent-fg:#fff;--pass:#17734a;--warn:#8f5600;--fail:#c4281c;--info:#5a6377;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#0f131b;--card:#171d29;--surface:#171d29;--sunk:#202838;--fg:#e8ebf2;--muted:#9aa4b8;--line:#2a3243;--accent:#9db0ff;--accent-fg:#10162a;--pass:#55c98f;--warn:#e2ab55;--fail:#ff8073;--info:#9aa4b8}}
+:root{--bg:#f3f5f9;--card:#fff;--surface:#fff;--sunk:#e7ebf3;--fg:#131a2a;--muted:#4a5266;--line:#d6dbe6;--accent:#2d4cc8;--accent-fg:#fff;--pass:#17734a;--warn:#8f5600;--fail:#c4281c;--info:#5a6377;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0f131b;--card:#171d29;--surface:#171d29;--sunk:#202838;--fg:#e8ebf2;--muted:#a8b2c6;--line:#2a3243;--accent:#9db0ff;--accent-fg:#10162a;--pass:#55c98f;--warn:#e2ab55;--fail:#ff8073;--info:#9aa4b8}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-padding-top:90px}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.6 "Flisk Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:normal;-webkit-font-smoothing:antialiased}
 .skip-link{position:absolute;left:-9999px;top:0;z-index:100;padding:10px 14px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;font-weight:600}.skip-link:focus{left:12px;top:12px;outline:2px solid var(--accent);outline-offset:2px}
 a{color:var(--accent);text-underline-offset:3px}code{font-family:var(--mono);font-size:.9em;background:var(--sunk);padding:1px 6px;border-radius:6px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -46,8 +46,8 @@ nav{display:flex;gap:22px;margin-left:auto;font-size:15px}nav a{color:var(--mute
 .btn.second{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}.btn.second:hover{background:var(--sunk)}
 .bar .addr{flex:1 1 0;min-width:0;max-width:440px;padding:4px;border-radius:12px;box-shadow:none}.bar .addr input{padding:8px 4px;font-size:14px}.bar .addr .pre{font-size:14px;padding-left:10px}.bar .addr button{padding:8px 14px;font-size:14px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:30px 56px;align-items:start;padding-top:56px}
-h1{font-size:clamp(34px,5.2vw,56px);line-height:1.05;letter-spacing:-.035em;font-weight:760;margin:0 0 18px;text-wrap:balance}h1 em{font-style:normal}
-h2{font-size:clamp(23px,3vw,30px);line-height:1.2;letter-spacing:-.02em;margin:0 0 12px;font-weight:720}h3{font-size:17px;margin:0 0 8px}
+h1{font-size:clamp(34px,5.2vw,56px);line-height:1.05;letter-spacing:-.016em;font-weight:450;margin:0 0 18px;text-wrap:balance}h1 em{font-style:normal}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.2;letter-spacing:-.016em;margin:0 0 12px;font-weight:450}h3{font-size:17px;margin:0 0 8px;font-weight:450;letter-spacing:-.016em}
 .lede,.sub{color:var(--muted);font-size:18px;max-width:56ch;margin:0 0 26px}
 .note{margin:12px 0 0;font-size:14px;color:var(--muted)}
 .examples{margin:14px 0 0;font-size:14px;color:var(--muted);display:flex;gap:4px 16px;flex-wrap:wrap;align-items:center}.examples a{font:13px/1.8 var(--mono)}
@@ -59,7 +59,7 @@ section.block{padding:72px 0 0}
 @media (prefers-reduced-motion:reduce){.film video{display:none}.film .still{display:block}}
 .pass{--c:var(--pass)}.warn{--c:var(--warn)}.fail{--c:var(--fail)}.info{--c:var(--info)}
 .host{margin:0;font-size:20px;font-weight:650;overflow-wrap:anywhere}.at{margin:2px 0 26px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
-h1.score{font-size:clamp(88px,13vw,136px);line-height:.86;font-weight:780;letter-spacing:-.06em;margin:0;color:var(--c);font-variant-numeric:tabular-nums}.score small{font-size:.26em;letter-spacing:-.01em;font-weight:600;color:var(--muted);margin-left:.2em}
+h1.score{font-size:clamp(88px,13vw,136px);line-height:.86;font-weight:450;letter-spacing:-.016em;margin:0;color:var(--c);font-variant-numeric:tabular-nums}.score small{font-size:.26em;letter-spacing:-.01em;font-weight:600;color:var(--muted);margin-left:.2em}
 .verdict{font-size:20px;line-height:1.45;margin:20px 0 4px;max-width:34ch;text-wrap:pretty}.verdict b{color:var(--c)}.verdict b+b{color:var(--fg)}
 .meta{margin:0 0 22px;color:var(--muted);font-size:15px}.row{display:flex;gap:10px;flex-wrap:wrap}
 .split{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.split li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 4.4em;gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35}
@@ -140,6 +140,7 @@ function layout(
 	const home = root + pfx(lang);
 	return `<!doctype html><html lang="${c.htmlLang}"><head>
 ${head(base, meta, lang)}
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1" data-flisk-bar-font>
 <style>${STYLE}</style><script defer data-domain="citable.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Citable" data-icon="citable" data-accent="#2d4cc8" data-text="Check whether AI assistants can read and cite any website." defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head><body><a class="skip-link" href="#main">Skip to content</a>
 <header class="bar"><div class="wrap"><a class="brand" href="${home}/"><img src="${root}/${ICONS.svg}" alt="" width="28" height="28">${SITE.name}</a>${search === undefined ? "" : form(publicUrl, lang, search)}<nav><a href="${home}/#how">${c.navHow}</a><a href="${home}/about">${c.navAbout}</a><a href="${SITE.repo}">GitHub</a></nav>${languagePicker(publicUrl, lang, meta.englishOnly ? "" : meta.path)}</div></header>
 <main id="main">${body}</main>
