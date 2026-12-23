@@ -16,13 +16,13 @@
     "deploy": "bun run worker:assets && bunx wrangler@4 deploy"
   },
   "dependencies": {
-    "hono": "^4.0.0"
+    "hono": "^4.13.27"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.13",
+    "@biomejs/biome": "^2.6.11",
     "@resvg/resvg-js": "^2.6.2",
-    "@types/bun": "^1.4.2",
+    "@types/bun": "^1.5.0",
     "@types/node": "^20.0.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
