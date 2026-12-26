@@ -20,6 +20,8 @@ Citable reads the page the way ChatGPT search, Claude, Perplexity, Google AI Ove
 
 ## Add it to Claude
 
+<a href="https://mcps.flisk.si/#citable"><img width="380" height="200" src="https://mcps.flisk.si/card/citable.svg" alt="Get My Site Found by AI MCP server"></a>
+
 Add [Citable (AI Search Checker)](https://claude.ai/directory/connectors/ai-search-checker) from the Claude connectors directory, then ask:
 
 - "Does ChatGPT see my website example.com?"
