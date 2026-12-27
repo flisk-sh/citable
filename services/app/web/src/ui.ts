@@ -95,13 +95,23 @@ footer{margin-top:96px;border-top:1px solid var(--line);padding:26px 0 44px;colo
 const rootOf = (publicUrl: string) =>
 	new URL(publicUrl).pathname.replace(/\/$/, "");
 
+/** Keeps a language that the address named (?lang=en) for the report that the address bar opens. */
+export const keepAsked = (html: string, lang: Lang | undefined): string =>
+	lang === undefined
+		? html
+		: html.replaceAll(
+				ADDRESS_END,
+				`<input type="hidden" name="lang" value="${lang}">${ADDRESS_END}`,
+			);
+const ADDRESS_END = "</button></form>";
+
 /** The address bar the visitor types into: Citable's host in front, as the address it will open. */
 const form = (publicUrl: string, lang: Lang, value = "") =>
 	`<form class="addr" action="${rootOf(publicUrl)}${pfx(lang)}/check" method="get" role="search"><span class="pre" aria-hidden="true">${esc(new URL(publicUrl).host)}/</span><input type="text" name="url" value="${esc(value)}" placeholder="example.com" aria-label="${esc(COPY[lang].addressLabel)}" autocomplete="url" inputmode="url" spellcheck="false" required><button type="submit">${COPY[lang].check}</button></form>`;
 
 /** Closes the language menu on Escape and on a click outside it. Its hash is allowed in the CSP (guard.ts), nothing else is. */
 export const LANG_MENU_JS =
-	'(function(){var d=document.querySelector("details.lang");if(!d)return;document.addEventListener("click",function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&d.open){d.open=false;d.querySelector("summary").focus()}})})();';
+	'(function(){var d=document.querySelector("details.lang");if(!d)return;document.addEventListener("click",function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&d.open){d.open=false;d.querySelector("summary").focus()}});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("details.lang a[hreflang]");if(!a)return;document.cookie="lang=; Path=/; Max-Age=0";var s=/(^|\\.)flisk\\.si$/.test(location.hostname);if(s)document.cookie="flisk_lang=; Path=/; Max-Age=0";document.cookie="flisk_lang="+a.getAttribute("hreflang")+"; Path=/; Max-Age=31536000; SameSite=Lax"+(s?"; Domain=.flisk.si":"")+(location.protocol==="https:"?"; Secure":"")})})();';
 
 const GLOBE =
 	'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg>';
@@ -109,14 +119,15 @@ const GLOBE =
 /**
  * The language pill in the header: the current language's short label, and a menu with one row per language this
  * site serves, each in its own name. A row links to the same page in that language, which is the language's home
- * page when the page is not there. English is the default and is listed first; nothing picks a language by the browser.
+ * page when the page is not there. English is the default and is listed first. The page's script keeps the clicked language
+ * for every flisk.si site.
  */
 function languagePicker(publicUrl: string, lang: Lang, path: string): string {
 	const root = rootOf(publicUrl);
 	const suffix = path ? `/${path}` : "";
 	const rows = LANGS.map((code) => {
 		const here = code === lang;
-		// English from a Korean page is an explicit choice: ?lang=en sets the cookie, as the old switcher did.
+		// The address without /ko follows the visitor, so English is asked for by name.
 		const href =
 			code === "ko"
 				? `${root}/ko${suffix}`
@@ -142,7 +153,7 @@ function layout(
 ${head(base, meta, lang)}
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1" data-flisk-bar-font>
 <style>${STYLE}</style><script defer data-domain="citable.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Citable" data-icon="citable" data-accent="#2d4cc8" data-text="Check whether AI assistants can read and cite any website." defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head><body><a class="skip-link" href="#main">Skip to content</a>
-<header class="bar"><div class="wrap"><a class="brand" href="${home}/"><img src="${root}/${ICONS.svg}" alt="" width="28" height="28">${SITE.name}</a>${search === undefined ? "" : form(publicUrl, lang, search)}<nav><a href="${home}/#how">${c.navHow}</a><a href="${home}/about">${c.navAbout}</a><a href="${SITE.repo}">GitHub</a></nav>${languagePicker(publicUrl, lang, meta.englishOnly ? "" : meta.path)}</div></header>
+<header class="bar"><div class="wrap"><a class="brand" href="${home}/"><img src="${root}/${ICONS.svg}" alt="" width="28" height="28">${SITE.name}</a>${search === undefined ? "" : form(publicUrl, lang, search)}<nav><a href="${meta.path === "" ? "" : `${home}/`}#how">${c.navHow}</a><a href="${home}/about">${c.navAbout}</a><a href="${SITE.repo}">GitHub</a></nav>${languagePicker(publicUrl, lang, meta.englishOnly ? "" : meta.path)}</div></header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><span>${SITE.name} ${c.footerNote}</span><span><a href="${SITE.repo}">${c.footerOpen}</a> · ${c.footerBuilt} <a href="${SITE.author.url}">Flisk</a> · <a href="${home}/about">${c.footerAbout}</a> · <a href="https://flisk.si/privacy/">${c.footerPrivacy}</a> · <a href="https://flisk.si/terms/">${c.footerTerms}</a></span><span>${c.footerGrow} <a href="https://grow.flisk.si/">grow.flisk.si</a></span><span class="badge"><a href="https://devhunt.org/tool/citable" target="_blank" rel="noopener" title="Citable on DevHunt"><img src="https://devhunt.org/badge/citable.svg" alt="Citable - Featured on DevHunt" width="220" height="54" loading="lazy"></a></span></div></footer>
 <script>${LANG_MENU_JS}</script>

@@ -1,5 +1,4 @@
-// Languages. The pages are written once per language here and picked per request: ?lang=ko, else the lang cookie, else
-// the browser's Accept-Language header, else English. The checks' own findings (checks.ts) stay in English; their titles
+// Languages. The pages are written once per language here and picked per request (pickLang). The checks' own findings (checks.ts) stay in English; their titles
 // are translated in `checkTitle`.
 
 import { SITE } from "./site";
@@ -39,16 +38,28 @@ export function fromAcceptLanguage(
 	return ranked.map((l) => l.primary).find(isLang);
 }
 
-/** The visitor's language: an explicit ?lang= wins, then the cookie it set, then the browser's own list. */
+/**
+ * The language of a page: ?lang=, then the address (/ko), then the choice that every flisk.si site shares
+ * (flisk-sh/.github ADR 0017), then the browser's own list, then English. Only a click in the language menu writes the
+ * choice (LANG_MENU_JS in ui.ts). A browser can still send an older cookie of one site before the shared one, so the
+ * last one counts; a language we do not write is passed over and stays chosen for the other sites.
+ */
 export function pickLang(input: {
 	query?: string;
+	address?: Lang;
 	cookie?: string;
 	acceptLanguage?: string;
 }): Lang {
-	const cookie = input.cookie?.match(/(?:^|;\s*)lang=(\w+)/)?.[1];
+	const chosen = [
+		...(input.cookie ?? "").matchAll(/(?:^|;\s*)flisk_lang=([a-z]{2})(?=;|$)/g),
+	].pop()?.[1];
+	// A choice from before the shared one. It is gone with the next click in the menu, or a year after it was made.
+	const older = input.cookie?.match(/(?:^|;\s*)lang=(\w+)/)?.[1];
 	return (
 		(isLang(input.query) ? input.query : undefined) ??
-		(isLang(cookie) ? cookie : undefined) ??
+		input.address ??
+		(isLang(chosen) ? chosen : undefined) ??
+		(isLang(older) ? older : undefined) ??
 		fromAcceptLanguage(input.acceptLanguage) ??
 		"en"
 	);

@@ -20,12 +20,24 @@ describe("language detection", () => {
 	});
 	it("lets ?lang beat the cookie and the cookie beat the browser", () => {
 		const acceptLanguage = "ko-KR";
-		expect(pickLang({ query: "en", cookie: "lang=ko", acceptLanguage })).toBe(
-			"en",
-		);
-		expect(pickLang({ cookie: "a=1; lang=en", acceptLanguage })).toBe("en");
+		expect(
+			pickLang({ query: "en", cookie: "flisk_lang=ko", acceptLanguage }),
+		).toBe("en");
+		expect(
+			pickLang({ cookie: "a=1; flisk_lang=en; b=2", acceptLanguage }),
+		).toBe("en");
+		expect(pickLang({ address: "ko", cookie: "flisk_lang=en" })).toBe("ko");
 		expect(pickLang({ acceptLanguage })).toBe("ko");
-		expect(pickLang({ query: "xx", cookie: "lang=yy" })).toBe("en");
+		expect(pickLang({ query: "xx", cookie: "flisk_lang=yy" })).toBe("en");
+	});
+	it("passes over a chosen language it does not write, and counts the last of two cookies", () => {
+		expect(pickLang({ cookie: "flisk_lang=uk", acceptLanguage: "ko-KR" })).toBe(
+			"ko",
+		);
+		expect(pickLang({ cookie: "flisk_lang=ko; flisk_lang=en" })).toBe("en");
+		// Chosen on Citable before the shared choice.
+		expect(pickLang({ cookie: "lang=en", acceptLanguage: "ko" })).toBe("en");
+		expect(pickLang({ cookie: "lang=en; flisk_lang=ko" })).toBe("ko");
 	});
 });
 
@@ -49,21 +61,21 @@ describe("Korean pages live under /ko", () => {
 		expect(html).toContain('action="/ko/check"');
 		expect(html).toContain('href="/ko/about"');
 	});
-	it("sends a Korean browser from / and /about to the /ko page", async () => {
-		const home = await make().request("/", { headers: ko, redirect: "manual" });
-		expect(home.status).toBe(302);
-		expect(home.headers.get("location")).toBe("/ko");
-		expect(home.headers.get("vary")).toContain("Accept-Language");
-		const about = await make().request("/about", {
-			headers: ko,
-			redirect: "manual",
-		});
-		expect(about.headers.get("location")).toBe("/ko/about");
-		const site = await make().request("/example.com", {
-			headers: ko,
-			redirect: "manual",
-		});
-		expect(site.headers.get("location")).toBe("/ko/example.com");
+	it("shows / and /about in Korean to a Korean browser, without a redirect", async () => {
+		for (const path of ["/", "/about", "/example.com"]) {
+			const res = await make().request(path, {
+				headers: ko,
+				redirect: "manual",
+			});
+			expect(res.status).toBe(200);
+			expect(res.headers.get("vary")).toBe("Accept-Language, Cookie");
+			expect(res.headers.get("cache-control")).toContain("private");
+			const html = await res.text();
+			expect(html).toContain('<html lang="ko">');
+			expect(html).toContain(
+				`<link rel="canonical" href="https://citable.test/ko${path === "/" ? "" : path}">`,
+			);
+		}
 	});
 	it("does not redirect an English browser, or anyone already on /ko", async () => {
 		const en = await make().request("/about", {
@@ -78,22 +90,47 @@ describe("Korean pages live under /ko", () => {
 		expect(stay.status).toBe(200);
 		expect(await stay.text()).toContain("검사기는 이렇게 작동합니다");
 	});
-	it("lets ?lang override the browser and remember it in a cookie", async () => {
-		const toEn = await make().request("/ko/about?lang=en", {
+	it("lets ?lang decide for one page, and keeps no address as a choice", async () => {
+		for (const [path, lang] of [
+			["/about?lang=en", "en"],
+			["/ko/about?lang=en", "en"],
+			["/about?lang=ko", "ko"],
+		]) {
+			const res = await make().request(path, { headers: ko });
+			expect(res.status).toBe(200);
+			expect(res.headers.get("set-cookie")).toBeNull();
+			expect(await res.text()).toContain(`<html lang="${lang}">`);
+		}
+		const chosen = await make().request("/", {
+			headers: { ...ko, cookie: "flisk_lang=en" },
+		});
+		expect(await chosen.text()).toContain('<html lang="en">');
+	});
+	it("keeps ?lang from a page through its address bar to the report", async () => {
+		const field = '<input type="hidden" name="lang" value="en">';
+		for (const path of ["/?lang=en", "/example.com?lang=en"])
+			expect(
+				await (await make().request(path, { headers: ko })).text(),
+			).toContain(field);
+		expect(await (await make().request("/")).text()).not.toContain(field);
+		const go = async (path: string) =>
+			(
+				await make().request(path, { headers: ko, redirect: "manual" })
+			).headers.get("location");
+		expect(await go("/check?url=example.com&lang=en")).toBe(
+			"/example.com?lang=en",
+		);
+		expect(await go("/check?url=example.com/a%3Fb=1&lang=en")).toBe(
+			"/example.com/a?b=1&lang=en",
+		);
+	});
+	it("keeps ?lang when a report address is written in full", async () => {
+		const res = await make().request("/https://example.com/a?b=1&lang=en", {
 			headers: ko,
 			redirect: "manual",
 		});
-		expect(toEn.status).toBe(303);
-		expect(toEn.headers.get("location")).toBe("/about");
-		expect(toEn.headers.get("set-cookie")).toContain("lang=en");
-		const toKo = await make().request("/about?lang=ko", { redirect: "manual" });
-		expect(toKo.headers.get("location")).toBe("/ko/about");
-		expect(toKo.headers.get("set-cookie")).toContain("lang=ko");
-		const cookie = await make().request("/", {
-			headers: { cookie: "lang=en", "accept-language": "ko" },
-			redirect: "manual",
-		});
-		expect(cookie.status).toBe(200);
+		expect(res.status).toBe(301);
+		expect(res.headers.get("location")).toBe("/example.com/a?b=1&lang=en");
 	});
 	it("renders a report at /ko/<site> in Korean", async () => {
 		const res = await make().request("/ko/example.com");
