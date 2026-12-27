@@ -2,6 +2,7 @@
 import { Hono } from "hono";
 import { ASSETS } from "./assets.generated";
 import { checkSite, type Report } from "./checks";
+import { dayRefusal } from "./daily";
 import {
 	clientIp,
 	isAnthropicOutbound,
@@ -35,6 +36,13 @@ import {
 	reportPage,
 } from "./ui";
 
+interface Refused {
+	error: string;
+	status: 429 | 503;
+	/** Seconds. */
+	retryAfter: number;
+}
+
 export interface AppOptions {
 	fetcher?: Fetcher;
 	publicUrl?: string;
@@ -59,6 +67,8 @@ export interface AppOptions {
 		tool: string,
 		run: { waitUntil(p: Promise<unknown>): void },
 	) => void;
+	/** Seconds until everybody together may start new checks again, or 0 (daily.ts). Asked once for each new check. */
+	dayWait?: () => Promise<number>;
 	/** The number of MCP tool calls so far; undefined when it cannot be read. */
 	totalCalls?: () => Promise<number | undefined>;
 }
@@ -135,7 +145,7 @@ export function createApp(options: AppOptions = {}) {
 	const cache = new TtlCache<Report>(60 * 60 * 1000, 2000);
 	const sharedCache = () =>
 		(globalThis as { caches?: { default?: Cache } }).caches?.default;
-	const inFlight = new Map<string, Promise<Report | undefined>>();
+	const inFlight = new Map<string, Promise<Report | Refused | undefined>>();
 	const checkLimit = new RateLimiter(
 		options.checksPerHour ?? 30,
 		60 * 60 * 1000,
@@ -192,7 +202,7 @@ export function createApp(options: AppOptions = {}) {
 		ip: string,
 		fresh: boolean,
 		limiter = checkLimit,
-	): Promise<Report | { error: string; status: number }> {
+	): Promise<Report | Refused> {
 		const key = target.href;
 		const shared = sharedCache();
 		if (!fresh) {
@@ -228,9 +238,14 @@ export function createApp(options: AppOptions = {}) {
 						? `Citable has reached its limit for new checks. ${later}${fresh ? " Without fresh: true, a report up to an hour old is returned if there is one." : ""}`
 						: `Too many checks from your address. ${later}`,
 				status: 429,
+				retryAfter: wait,
 			};
 		}
-		const running = slots.run(() => checkSite(target, fetcher));
+		// The day is counted inside the slot: a check that finds no free one is not counted.
+		const running = slots.run(async () => {
+			const day = (await options.dayWait?.()) ?? 0;
+			return day ? dayRefusal(day) : checkSite(target, fetcher);
+		});
 		inFlight.set(key, running);
 		try {
 			const result = await running;
@@ -239,7 +254,9 @@ export function createApp(options: AppOptions = {}) {
 					error:
 						"Citable is busy checking other sites right now. Retry this same check in about 10 seconds.",
 					status: 503,
+					retryAfter: 10,
 				};
+			if (!("checks" in result)) return result;
 			// A site or file that could not be read (timeout, DNS, refused) is not cached, so the next try checks it again.
 			if (cacheableReport(result)) {
 				cache.set(key, result);
@@ -391,7 +408,7 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/llms.txt", (c) => {
 		const base = siteOf(c).replace(/\/$/, "");
 		return c.text(
-			`# Citable\n\n> Checks whether AI answer engines (ChatGPT, Claude, Perplexity, Google AI Overviews) can crawl, read and cite a web page, and how to fix what keeps them out. No signup, no model, no page or address saved.\n\n- [Check a site](${base}/example.com): put the address after the domain\n- [JSON API](${base}/api/check?url=example.com): the same report as JSON\n- [MCP server](${base}/mcp): Streamable HTTP, one read-only tool, check_site\n- [Add it to Claude](${SITE.connector}): Citable (AI Search Checker) in the Claude connectors directory\n- [About the checker](${base}/about): what it fetches and how\n- [Source](https://github.com/flisk-sh/citable)\n`,
+			`# Citable\n\n> Checks whether AI answer engines (ChatGPT, Claude, Perplexity, Google AI Overviews) can crawl, read and cite a web page, and how to fix what keeps them out. No signup, no model, no page or address saved.\n\n- [Check a site](${base}/example.com): put the address after the domain\n- [JSON API](${base}/api/check?url=example.com): the same report as JSON, described in [openapi.json](https://citable.flisk.si/openapi.json) (OpenAPI 3.1)\n- [MCP server](${base}/mcp): Streamable HTTP, one read-only tool, check_site\n- [Add it to Claude](${SITE.connector}): Citable (AI Search Checker) in the Claude connectors directory\n- [About the checker](${base}/about): what it fetches and how\n- [Source](https://github.com/flisk-sh/citable)\n`,
 		);
 	});
 
@@ -418,9 +435,10 @@ export function createApp(options: AppOptions = {}) {
 			);
 		const fresh = c.req.query("fresh") === "1";
 		const result = await report(target, ipOf(c), fresh);
-		if ("status" in result && !("checks" in result))
-			return c.json({ error: result.error }, result.status as 429 | 503, {
+		if (!("checks" in result))
+			return c.json({ error: result.error }, result.status, {
 				"cache-control": "no-store",
+				"retry-after": String(result.retryAfter),
 			});
 		if (typeof result.error === "string" && result.error.startsWith("refused:"))
 			return c.json({ error: result.error }, 400, {
@@ -636,7 +654,10 @@ export function createApp(options: AppOptions = {}) {
 			);
 		const result = await report(target, ipOf(c), fresh);
 		if (!("checks" in result))
-			return c.text(result.error, result.status as 429 | 503, langHeaders);
+			return c.text(result.error, result.status, {
+				...langHeaders,
+				"retry-after": String(result.retryAfter),
+			});
 		// An uncached result cannot survive the redirect to the ordinary report URL.
 		if (fresh && cacheableReport(result)) {
 			c.header("cache-control", "no-store");

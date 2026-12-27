@@ -17,6 +17,7 @@ public/
 !services/app/web/public/
 services/app/web/public/*
 !services/app/web/public/_headers
+!services/app/web/public/openapi.json
 
 # Written by node docs/bench/mcp.mjs (regenerated, never edited by hand)
 docs/bench/mcp.json

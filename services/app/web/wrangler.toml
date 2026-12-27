@@ -44,3 +44,12 @@ class_name = "CallCounter"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["CallCounter"]
+
+# The new checks of a day over everybody (src/daily.ts): a date and a number.
+[[durable_objects.bindings]]
+name = "DAILY"
+class_name = "DailyChecks"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["DailyChecks"]

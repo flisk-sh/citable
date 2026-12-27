@@ -3,13 +3,14 @@
 // `bun run worker:assets` writes it to public/ and Cloudflare serves it as static assets (byte ranges included).
 import { createApp } from "./app";
 import { addCall, CallCounter, totalCalls } from "./counter.js";
+import { DailyChecks, type DailyNamespace, dayWait } from "./daily";
 import { parseProxyMode } from "./guard";
 import { type AnalyticsEngineLike, analyticsMetrics } from "./metrics";
 import { safeFetch } from "./net";
 import { rangeResponse } from "./range";
 import { withSecurityHeaders } from "./security-headers";
 
-export { CallCounter };
+export { CallCounter, DailyChecks };
 
 /** The part of a Durable Object namespace that src/counter.js uses. */
 interface CounterNamespace {
@@ -31,6 +32,8 @@ interface Env {
 	CITABLE_ANALYTICS?: AnalyticsEngineLike;
 	/** The Durable Object that counts MCP tool calls (src/counter.js): a tool name and a number. */
 	COUNTER?: CounterNamespace;
+	/** The Durable Object that counts the new checks of a day (src/daily.ts): a date and a number. */
+	DAILY?: DailyNamespace;
 }
 
 /** Static files this Worker answers itself, because Cloudflare's asset server ignores Range. */
@@ -42,6 +45,7 @@ export const STATIC_FILES = ["demo.mp4", "demo.jpg"];
 let app: ReturnType<typeof createApp> | undefined;
 /** The count's Durable Object, taken from the newest request: the app is built once and outlives its first request. */
 let counter: CounterNamespace | undefined;
+let daily: DailyNamespace | undefined;
 
 export default {
 	async fetch(request: Request, env: Env, ctx: unknown): Promise<Response> {
@@ -59,6 +63,7 @@ function handle(
 		if (env.ASSETS && RANGED_FILES.includes(name))
 			return ranged(request, env.ASSETS);
 		counter = env.COUNTER;
+		daily = env.DAILY;
 		app ??= createApp({
 			publicUrl: env.CITABLE_PUBLIC_URL || undefined,
 			proxy: parseProxyMode(env.CITABLE_PROXY),
@@ -70,6 +75,7 @@ function handle(
 			onCall: (tool, run) => {
 				if (counter) run.waitUntil(addCall(counter, tool));
 			},
+			dayWait: async () => (daily ? dayWait(daily) : 0),
 			totalCalls: async () => (counter ? totalCalls(counter) : undefined),
 			// Every hop is still checked against private addresses; the Worker has no TLS server name to pin with.
 			fetcher: (url, options) => safeFetch(url, { ...options, pin: false }),
