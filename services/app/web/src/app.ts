@@ -609,10 +609,10 @@ export function createApp(options: AppOptions = {}) {
 		);
 		const asked = askedIn(c);
 		params.delete("lang");
-		const query = params.toString();
+		const theirs = params.toString(); // the query of the page to check
 		// A redirect keeps a language that the address named: it is not remembered anywhere else.
 		if (asked) params.set("lang", asked);
-		const kept = params.toString();
+		const query = params.toString();
 		let decoded: string;
 		try {
 			decoded = decodeURIComponent(rest);
@@ -626,14 +626,14 @@ export function createApp(options: AppOptions = {}) {
 			STATIC_FILE_EXTENSIONS.has(fileExtension)
 		)
 			return c.notFound();
-		const target = normalizeTarget(decoded + (query ? `?${query}` : ""));
+		const target = normalizeTarget(decoded + (theirs ? `?${theirs}` : ""));
 		if (!target)
 			return c.html(homePage(siteOf(c), true, lang), 404, langHeaders);
 		// One address per page: https://example.com/ and example.com both land on /example.com.
 		const canonicalPath = `/${target.hostname}${target.pathname === "/" ? "" : target.pathname}`;
 		if (canonicalPath !== url.pathname)
 			return c.redirect(
-				`${pre(c)}${canonicalPath}${kept ? `?${kept}` : ""}`,
+				`${pre(c)}${canonicalPath}${query ? `?${query}` : ""}`,
 				301,
 			);
 		const result = await report(target, ipOf(c), fresh);
@@ -642,7 +642,10 @@ export function createApp(options: AppOptions = {}) {
 		// An uncached result cannot survive the redirect to the ordinary report URL.
 		if (fresh && cacheableReport(result)) {
 			c.header("cache-control", "no-store");
-			return c.redirect(pre(c) + canonicalPath + (kept ? `?${kept}` : ""), 303);
+			return c.redirect(
+				pre(c) + canonicalPath + (query ? `?${query}` : ""),
+				303,
+			);
 		}
 		return c.html(
 			keepAsked(reportPage(result, siteOf(c), lang), asked),
