@@ -4,7 +4,9 @@ name = "citable"
 main = "src/worker.ts"
 compatibility_date = "2026-10-01"
 # net.ts resolves host names with node:dns before it reads a site, and refuses private addresses.
-compatibility_flags = ["nodejs_compat"]
+# global_fetch_strictly_public: read a page over the public internet, as any visitor does. Without it Cloudflare answers 522 for this
+# Worker's own address, and for platform.flisk.si when Platform asked for the check. tests/worker-config.test.ts keeps it.
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 routes = [{ pattern = "citable.flisk.si", custom_domain = true }]
 # Keep citable.oranguman.workers.dev answering too: without this, a deploy with routes switches it off.
 workers_dev = true
