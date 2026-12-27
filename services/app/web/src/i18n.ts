@@ -12,7 +12,7 @@ export const LANG_NAMES: Record<Lang, { native: string; short: string }> = {
 	ko: { native: "한국어", short: "한국어" },
 };
 
-export const isLang = (s: string | undefined): s is Lang =>
+const isLang = (s: string | undefined): s is Lang =>
 	!!s && (LANGS as readonly string[]).includes(s);
 
 /** The language an Accept-Language header asks for first, by q weight; undefined when it names none we write. */

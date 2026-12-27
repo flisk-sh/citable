@@ -12,7 +12,7 @@ import {
 	securityHeaders,
 	TtlCache,
 } from "./guard";
-import { isLang, type Lang, pickLang } from "./i18n";
+import { LANGS, type Lang, pickLang } from "./i18n";
 import { openSteps } from "./journey";
 import { calledTools, handleMcp, isModern, versionError } from "./mcp";
 import {
@@ -302,11 +302,9 @@ export function createApp(options: AppOptions = {}) {
 			cookie: c.req.header("cookie"),
 			acceptLanguage: c.req.header("accept-language"),
 		});
-	/** The language that the address names with ?lang=. */
-	const askedIn = (c: PageRequest): Lang | undefined => {
-		const lang = c.req.query("lang");
-		return isLang(lang) ? lang : undefined;
-	};
+	/** The language that the address names with ?lang=: one of our own list, never the visitor's text. */
+	const askedIn = (c: PageRequest): Lang | undefined =>
+		LANGS.find((lang) => lang === c.req.query("lang"));
 	/** Where a redirect goes on: under the prefix of this address, whoever asks. */
 	const pre = (c: Parameters<typeof siteOf>[0] & PageRequest) =>
 		rootOf(c) + (isKoreanAddress(c) ? "/ko" : "");
