@@ -70,7 +70,7 @@ describe("pages", () => {
 		const csp = res.headers.get("content-security-policy") ?? "";
 		expect(csp).toContain("default-src 'none'");
 		expect(csp).toContain(
-			"script-src 'sha256-h9apsYhF49DwGfJhPcSJJtkuK3nHw6A69Vh5wztxQN4=' https://flisk.si https://flisk.sh;",
+			"script-src 'sha256-h3ZUz807grP1Xqbt6Xe01VMBIp4UbRidmvNj+pWK174=' https://flisk.si https://flisk.sh;",
 		);
 		expect(csp).toContain(
 			"connect-src https://flisk.si https://flisk.sh https://analytics.flisk.si;",
@@ -723,13 +723,13 @@ describe("guards", () => {
 });
 
 describe("public page caching", () => {
-	it("caches only the two visitor-independent HTML pages", async () => {
-		for (const path of ["/", "/about"]) {
+	it("lets a shared cache keep only the two pages that are the same for everyone", async () => {
+		for (const path of ["/ko", "/ko/about"]) {
 			const response = await make().request(path);
 			expect(response.status).toBe(200);
 			expect(response.headers.get("cache-control")).toBe("public, max-age=300");
 		}
-		for (const path of ["/missing/path", "/example.com"]) {
+		for (const path of ["/", "/about", "/missing/path", "/example.com"]) {
 			const response = await make().request(path);
 			expect(response.headers.get("cache-control") ?? "").not.toContain(
 				"public",

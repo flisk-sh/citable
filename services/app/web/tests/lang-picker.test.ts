@@ -142,6 +142,35 @@ describe("header language pill", () => {
 		});
 	});
 
+	it("keeps a clicked language for every flisk.si site, and no other click", () => {
+		const clicks: Array<(e: unknown) => void> = [];
+		const written: string[] = [];
+		const doc = {
+			querySelector: () => ({ open: false }),
+			addEventListener: (type: string, fn: (e: unknown) => void) => {
+				if (type === "click") clicks.push(fn);
+			},
+			set cookie(value: string) {
+				written.push(value);
+			},
+		};
+		new Function("document", "location", LANG_MENU_JS)(doc, {
+			hostname: "citable.flisk.si",
+			protocol: "https:",
+		});
+		const click = (row: unknown) => {
+			for (const fn of clicks) fn({ target: { closest: () => row } });
+		};
+		click(null);
+		expect(written).toEqual([]);
+		click({ getAttribute: () => "ko" });
+		expect(written).toEqual([
+			"lang=; Path=/; Max-Age=0",
+			"flisk_lang=; Path=/; Max-Age=0",
+			"flisk_lang=ko; Path=/; Max-Age=31536000; SameSite=Lax; Domain=.flisk.si; Secure",
+		]);
+	});
+
 	it("is served on the page itself", async () => {
 		const app = createApp({
 			fetcher: fakeFetcher(goodSite()),

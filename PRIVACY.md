@@ -20,7 +20,7 @@ Flisk is an open-source GitHub organisation. This page names no company and no p
 
 ## Cookies and browser storage
 
-- **One cookie, `lang`**, set only when you pick a language with `?lang=ko` or `?lang=en`. It holds `ko` or `en`, lasts one year (`Max-Age=31536000`), `SameSite=Lax`, and is used to send you to the page in that language.
+- **One cookie, `flisk_lang`**, set only when you pick a language in the menu. It holds a two-letter language code, lasts one year (`Max-Age=31536000`), `SameSite=Lax`, and all flisk.si sites read it to show pages in that language.
 - **No `localStorage` or `sessionStorage`**: the pages' own scripts (the language menu) do not use them.
 
 ## Outside services

@@ -12,7 +12,7 @@ import {
 	securityHeaders,
 	TtlCache,
 } from "./guard";
-import { LANGS, type Lang, pickLang } from "./i18n";
+import { isLang, type Lang, pickLang } from "./i18n";
 import { openSteps } from "./journey";
 import { calledTools, handleMcp, isModern, versionError } from "./mcp";
 import {
@@ -26,7 +26,14 @@ import { rangeResponse } from "./range";
 import { ICONS, robotsTxt, securityTxt, sitemapXml, webManifest } from "./seo";
 import { SERVER_CARD_PATHS, serverCardJson } from "./server-card";
 import { SITE } from "./site";
-import { aboutPage, badge, EXAMPLES, homePage, reportPage } from "./ui";
+import {
+	aboutPage,
+	badge,
+	EXAMPLES,
+	homePage,
+	keepAsked,
+	reportPage,
+} from "./ui";
 
 export interface AppOptions {
 	fetcher?: Fetcher;
@@ -273,82 +280,58 @@ export function createApp(options: AppOptions = {}) {
 		// Only the site's own pages: report addresses (/example.com/) are canonicalized by the catch-all route.
 		if (!RESERVED.has(url.pathname.split("/")[1])) return next();
 		const base = siteOf(c).replace(/\/$/, "");
-		const prefix = langOf(c) === "ko" ? "/ko" : "";
+		const prefix = isKoreanAddress(c) ? "/ko" : "";
 		const path = url.pathname.replace(/\/+$/, "");
 		return c.redirect(`${base}${prefix}${path}${url.search}`, 301);
 	});
 
-	/** The language of this page: Korean lives under /ko (the outer app strips the prefix and sets this header). */
-	const langOf = (c: {
-		req: { header: (n: string) => string | undefined };
-	}): Lang => (c.req.header("x-citable-lang") === "ko" ? "ko" : "en");
-	/** Where this language's pages live, under the site address. */
-	const pre = (c: Parameters<typeof siteOf>[0]) =>
-		rootOf(c) + (langOf(c) === "ko" ? "/ko" : "");
-	/** Headers for a page that depends on the visitor's language. */
-	const pageHeaders = (
-		extra: Record<string, string> = {},
-	): Record<string, string> => ({ vary: "Accept-Language, Cookie", ...extra });
-
-	/**
-	 * Sends the visitor to the page in their language, so every language has its own address (and its own line in
-	 * analytics): ?lang=ko or ?lang=en is an explicit choice, remembered in a cookie; with none, the cookie, else the
-	 * browser's Accept-Language decides. Returns a redirect, or undefined when this page is already the right one.
-	 */
-	const negotiate = (
-		c: Parameters<typeof siteOf>[0] & {
-			req: { query: (k: string) => string | undefined };
-		},
-	): Response | undefined => {
-		const here = langOf(c);
-		const asked = c.req.query("lang");
-		const explicit = asked === "ko" || asked === "en" ? asked : undefined;
-		let want: Lang = here;
-		if (explicit) want = explicit;
-		else if (here === "en")
-			want = pickLang({
-				cookie: c.req.header("cookie"),
-				acceptLanguage: c.req.header("accept-language"),
-			});
-		if (want === here && !explicit) return undefined;
-		const url = new URL(c.req.url);
-		url.searchParams.delete("lang");
-		const path = url.pathname === "/" ? "" : url.pathname;
-		const query = url.searchParams.toString();
-		const headers = new Headers({
-			location: `${rootOf(c)}${want === "ko" ? "/ko" : ""}${path || (want === "ko" ? "" : "/")}${query ? `?${query}` : ""}`,
-			vary: "Accept-Language, Cookie",
-			"cache-control": "private, max-age=0",
-		});
-		if (explicit)
-			headers.set(
-				"set-cookie",
-				`lang=${want}; Path=/; Max-Age=31536000; SameSite=Lax`,
-			);
-		return new Response(null, { status: explicit ? 303 : 302, headers });
+	type PageRequest = {
+		req: {
+			header: (n: string) => string | undefined;
+			query: (k: string) => string | undefined;
+		};
 	};
+	/** Korean has its own address, /ko: the outer app strips the prefix and sets this header. */
+	const isKoreanAddress = (c: PageRequest): boolean =>
+		c.req.header("x-citable-lang") === "ko";
+	/** The language of this page: ?lang=, then its address, then the visitor's choice or browser. Never a redirect. */
+	const langOf = (c: PageRequest): Lang =>
+		pickLang({
+			query: c.req.query("lang"),
+			address: isKoreanAddress(c) ? "ko" : undefined,
+			cookie: c.req.header("cookie"),
+			acceptLanguage: c.req.header("accept-language"),
+		});
+	/** The language that the address names with ?lang=. */
+	const askedIn = (c: PageRequest): Lang | undefined => {
+		const lang = c.req.query("lang");
+		return isLang(lang) ? lang : undefined;
+	};
+	/** Where a redirect goes on: under the prefix of this address, whoever asks. */
+	const pre = (c: Parameters<typeof siteOf>[0] & PageRequest) =>
+		rootOf(c) + (isKoreanAddress(c) ? "/ko" : "");
+	/** An address without /ko follows the visitor, so no shared cache may keep its page. */
+	const pageHeaders = (
+		c: PageRequest,
+		cacheControl?: string,
+	): Record<string, string> => ({
+		vary: "Accept-Language, Cookie",
+		"cache-control":
+			cacheControl ??
+			(isKoreanAddress(c) ? "public, max-age=300" : "private, max-age=300"),
+	});
 
 	app.get("/health", (c) => c.json({ status: "ok", service: "citable" }));
 	app.get("/ready", (c) => c.json({ ready: true }));
 	app.get("/", (c) => {
-		const moved = negotiate(c);
-		if (moved) return moved;
-		const lang = langOf(c);
 		return c.html(
-			homePage(siteOf(c), false, lang),
+			keepAsked(homePage(siteOf(c), false, langOf(c)), askedIn(c)),
 			200,
-			pageHeaders({ "cache-control": "public, max-age=300" }),
+			pageHeaders(c),
 		);
 	});
 	app.get("/about", (c) => {
-		const moved = negotiate(c);
-		if (moved) return moved;
-		const lang = langOf(c);
-		return c.html(
-			aboutPage(siteOf(c), lang),
-			200,
-			pageHeaders({ "cache-control": "public, max-age=300" }),
-		);
+		return c.html(aboutPage(siteOf(c), langOf(c)), 200, pageHeaders(c));
 	});
 	app.get("/robots.txt", (c) =>
 		c.text(robotsTxt(siteOf(c).replace(/\/$/, "")), 200, {
@@ -416,9 +399,11 @@ export function createApp(options: AppOptions = {}) {
 
 	app.get("/check", (c) => {
 		const target = normalizeTarget(c.req.query("url") ?? "");
-		if (!target) return c.redirect(`${pre(c)}/`, 303);
+		const asked = askedIn(c);
+		if (!target)
+			return c.redirect(`${pre(c)}/${asked ? `?lang=${asked}` : ""}`, 303);
 		return c.redirect(
-			`${pre(c)}/${target.hostname}${target.pathname === "/" ? "" : target.pathname}${target.search}`,
+			`${pre(c)}/${target.hostname}${target.pathname === "/" ? "" : target.pathname}${target.search}${asked ? `${target.search ? "&" : "?"}lang=${asked}` : ""}`,
 			303,
 		);
 	});
@@ -614,17 +599,20 @@ export function createApp(options: AppOptions = {}) {
 		const url = new URL(c.req.url);
 		const rest = url.pathname.slice(1);
 		if (RESERVED.has(rest.split("/")[0])) return c.notFound();
-		const moved = negotiate(c);
-		if (moved) return moved;
 		const params = new URLSearchParams(url.search);
 		const fresh = params.get("fresh") === "1";
 		params.delete("fresh");
 		const lang = langOf(c);
 		const langHeaders = pageHeaders(
-			fresh ? { "cache-control": "no-store" } : {},
+			c,
+			fresh ? "no-store" : "private, max-age=0",
 		);
+		const asked = askedIn(c);
 		params.delete("lang");
 		const query = params.toString();
+		// A redirect keeps a language that the address named: it is not remembered anywhere else.
+		if (asked) params.set("lang", asked);
+		const kept = params.toString();
 		let decoded: string;
 		try {
 			decoded = decodeURIComponent(rest);
@@ -645,7 +633,7 @@ export function createApp(options: AppOptions = {}) {
 		const canonicalPath = `/${target.hostname}${target.pathname === "/" ? "" : target.pathname}`;
 		if (canonicalPath !== url.pathname)
 			return c.redirect(
-				`${pre(c)}${canonicalPath}${query ? `?${query}` : ""}`,
+				`${pre(c)}${canonicalPath}${kept ? `?${kept}` : ""}`,
 				301,
 			);
 		const result = await report(target, ipOf(c), fresh);
@@ -654,12 +642,13 @@ export function createApp(options: AppOptions = {}) {
 		// An uncached result cannot survive the redirect to the ordinary report URL.
 		if (fresh && cacheableReport(result)) {
 			c.header("cache-control", "no-store");
-			return c.redirect(
-				pre(c) + canonicalPath + (query ? `?${query}` : ""),
-				303,
-			);
+			return c.redirect(pre(c) + canonicalPath + (kept ? `?${kept}` : ""), 303);
 		}
-		return c.html(reportPage(result, siteOf(c), lang), 200, langHeaders);
+		return c.html(
+			keepAsked(reportPage(result, siteOf(c), lang), asked),
+			200,
+			langHeaders,
+		);
 	});
 
 	// Korean pages live under /ko: the same routes, with the prefix taken off and the language noted for them.
