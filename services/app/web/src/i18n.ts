@@ -1,14 +1,18 @@
 // Languages. The pages are written once per language here and picked per request (pickLang). The checks' own findings (checks.ts) stay in English; their titles
 // are translated in `checkTitle`.
 
+import { es } from "./copy-es";
+import { it } from "./copy-it";
 import { SITE } from "./site";
 
-export const LANGS = ["en", "ko"] as const;
+export const LANGS = ["en", "es", "it", "ko"] as const;
 export type Lang = (typeof LANGS)[number];
 
 /** Each language's name in its own script, and the short label the header pill shows for it. */
 export const LANG_NAMES: Record<Lang, { native: string; short: string }> = {
 	en: { native: "English", short: "EN" },
+	es: { native: "Español", short: "ES" },
+	it: { native: "Italiano", short: "IT" },
 	ko: { native: "한국어", short: "한국어" },
 };
 
@@ -39,7 +43,7 @@ export function fromAcceptLanguage(
 }
 
 /**
- * The language of a page: ?lang=, then the address (/ko), then the choice that every flisk.si site shares
+ * The language of a page: ?lang=, then the address (/es, /it, /ko), then the choice that every flisk.si site shares
  * (flisk-sh/.github ADR 0017), then the browser's own list, then English. Only a click in the language menu writes the
  * choice (LANG_MENU_JS in ui.ts). A browser can still send an older cookie of one site before the shared one, so the
  * last one counts; a language we do not write is passed over and stays chosen for the other sites.
@@ -528,26 +532,57 @@ const ko: Copy = {
 	aboutQuestions: "자주 묻는 질문",
 };
 
-export const COPY: Record<Lang, Copy> = { en, ko };
+export const COPY: Record<Lang, Copy> = { en, es, it, ko };
 
-/** The Korean names of the report's check titles, which checks.ts writes in English. */
-const KO_CHECK_TITLES: Record<string, string> = {
-	"AI answer engines can crawl the page":
-		"AI 답변 엔진이 페이지를 크롤링할 수 있음",
-	"Model training crawlers": "모델 학습용 크롤러",
-	"The page can be indexed and quoted": "페이지를 색인하고 인용할 수 있음",
-	"Readable without JavaScript": "JavaScript 없이 읽기 가능",
-	"Title and description": "제목과 설명",
-	"Structured data (schema.org)": "구조화 데이터 (schema.org)",
-	Headings: "제목 구조",
-	"Canonical address": "표준 주소",
-	Sitemap: "사이트맵",
-	"llms.txt": "llms.txt",
-	"Response time": "응답 시간",
+/** The report's check titles, which checks.ts writes in English, in the other languages. */
+const CHECK_TITLES: Record<Exclude<Lang, "en">, Record<string, string>> = {
+	es: {
+		"AI answer engines can crawl the page":
+			"Los motores de IA pueden rastrear la página",
+		"Model training crawlers": "Rastreadores de entrenamiento",
+		"The page can be indexed and quoted": "La página se puede indexar y citar",
+		"Readable without JavaScript": "Legible sin JavaScript",
+		"Title and description": "Título y descripción",
+		"Structured data (schema.org)": "Datos estructurados (schema.org)",
+		Headings: "Encabezados",
+		"Canonical address": "Dirección canónica",
+		Sitemap: "Sitemap",
+		"llms.txt": "llms.txt",
+		"Response time": "Tiempo de respuesta",
+	},
+	it: {
+		"AI answer engines can crawl the page":
+			"I motori di risposta IA possono scansionare la pagina",
+		"Model training crawlers": "Crawler di addestramento",
+		"The page can be indexed and quoted":
+			"La pagina può essere indicizzata e citata",
+		"Readable without JavaScript": "Leggibile senza JavaScript",
+		"Title and description": "Titolo e descrizione",
+		"Structured data (schema.org)": "Dati strutturati (schema.org)",
+		Headings: "Intestazioni",
+		"Canonical address": "Indirizzo canonico",
+		Sitemap: "Sitemap",
+		"llms.txt": "llms.txt",
+		"Response time": "Tempo di risposta",
+	},
+	ko: {
+		"AI answer engines can crawl the page":
+			"AI 답변 엔진이 페이지를 크롤링할 수 있음",
+		"Model training crawlers": "모델 학습용 크롤러",
+		"The page can be indexed and quoted": "페이지를 색인하고 인용할 수 있음",
+		"Readable without JavaScript": "JavaScript 없이 읽기 가능",
+		"Title and description": "제목과 설명",
+		"Structured data (schema.org)": "구조화 데이터 (schema.org)",
+		Headings: "제목 구조",
+		"Canonical address": "표준 주소",
+		Sitemap: "사이트맵",
+		"llms.txt": "llms.txt",
+		"Response time": "응답 시간",
+	},
 };
 
 export const checkTitle = (lang: Lang, title: string): string =>
-	lang === "ko" ? (KO_CHECK_TITLES[title] ?? title) : title;
+	lang === "en" ? title : (CHECK_TITLES[lang][title] ?? title);
 
-/** The path prefix a language's pages live under: Korean is under /ko, English at the root. */
-export const pfx = (lang: Lang): string => (lang === "ko" ? "/ko" : "");
+/** The path prefix a language's pages live under: /es, /it or /ko, and English at the root. */
+export const pfx = (lang: Lang): string => (lang === "en" ? "" : `/${lang}`);

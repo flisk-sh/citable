@@ -127,11 +127,11 @@ function languagePicker(publicUrl: string, lang: Lang, path: string): string {
 	const suffix = path ? `/${path}` : "";
 	const rows = LANGS.map((code) => {
 		const here = code === lang;
-		// The address without /ko follows the visitor, so English is asked for by name.
+		// The address without a prefix follows the visitor, so English is asked for by name.
 		const href =
-			code === "ko"
-				? `${root}/ko${suffix}`
-				: `${root}${suffix || "/"}${lang === "ko" ? "?lang=en" : ""}`;
+			code === "en"
+				? `${root}${suffix || "/"}${lang === "en" ? "" : "?lang=en"}`
+				: `${root}${pfx(code)}${suffix}`;
 		return `<a href="${href}" hreflang="${code}" lang="${code}"${here ? ' aria-current="true"' : ""}>${LANG_NAMES[code].native}</a>`;
 	}).join("");
 	return `<details class="lang"><summary aria-label="Language">${GLOBE}<span>${LANG_NAMES[lang].short}</span></summary><div class="lang-menu">${rows}</div></details>`;

@@ -1,6 +1,6 @@
 // Search, link previews and AI answers: the <head> of every page, JSON-LD, robots.txt, sitemap.xml, llms.txt,
 // site.webmanifest and security.txt. All of it comes from SITE (site.ts) and the address the site is served at.
-import { COPY, type Lang, pfx } from "./i18n";
+import { COPY, LANGS, type Lang, pfx } from "./i18n";
 import { SITE } from "./site";
 
 export const esc = (s: string) =>
@@ -31,7 +31,7 @@ export interface PageMeta {
 	/** 140 to 160 characters. */
 	description: string;
 	noindex?: boolean;
-	/** The page exists in English only: no Korean alternate, and the language menu sends Korean to the home page. */
+	/** The page exists in English only: no alternates, and the language menu sends other languages to their home pages. */
 	englishOnly?: boolean;
 	/** Extra JSON-LD nodes for this page, added to the site's own graph. */
 	jsonLd?: object[];
@@ -45,7 +45,7 @@ export function head(base: string, page: PageMeta, lang: Lang = "en"): string {
 	const at = (l: Lang) =>
 		l === "en"
 			? `${base}/${page.path}`
-			: `${base}/ko${page.path ? `/${page.path}` : ""}`;
+			: `${base}${pfx(l)}${page.path ? `/${page.path}` : ""}`;
 	const url = at(lang);
 	const title = page.path ? `${page.title} · ${SITE.name}` : page.title;
 	const root = new URL(`${base}/`).pathname.replace(/\/$/, "");
@@ -58,8 +58,10 @@ export function head(base: string, page: PageMeta, lang: Lang = "en"): string {
 		...(page.englishOnly
 			? []
 			: [
-					`<link rel="alternate" hreflang="en" href="${esc(at("en"))}">`,
-					`<link rel="alternate" hreflang="ko" href="${esc(at("ko"))}">`,
+					...LANGS.map(
+						(l) =>
+							`<link rel="alternate" hreflang="${l}" href="${esc(at(l))}">`,
+					),
 					`<link rel="alternate" hreflang="x-default" href="${esc(at("en"))}">`,
 				]),
 		page.noindex

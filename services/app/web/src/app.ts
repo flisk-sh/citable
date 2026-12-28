@@ -13,7 +13,7 @@ import {
 	securityHeaders,
 	TtlCache,
 } from "./guard";
-import { LANGS, type Lang, pickLang } from "./i18n";
+import { LANGS, type Lang, pfx, pickLang } from "./i18n";
 import { openSteps } from "./journey";
 import { calledTools, handleMcp, isModern, versionError } from "./mcp";
 import {
@@ -73,9 +73,12 @@ export interface AppOptions {
 	totalCalls?: () => Promise<number | undefined>;
 }
 
+/** The languages with their own address. */
+const OWN_ADDRESS = LANGS.filter((l) => l !== "en");
+
 const RESERVED_NAMES = [
 	"",
-	"ko",
+	...OWN_ADDRESS,
 	"check",
 	"about",
 	"privacy",
@@ -297,7 +300,7 @@ export function createApp(options: AppOptions = {}) {
 		// Only the site's own pages: report addresses (/example.com/) are canonicalized by the catch-all route.
 		if (!RESERVED.has(url.pathname.split("/")[1])) return next();
 		const base = siteOf(c).replace(/\/$/, "");
-		const prefix = isKoreanAddress(c) ? "/ko" : "";
+		const prefix = pfx(addressLang(c) ?? "en");
 		const path = url.pathname.replace(/\/+$/, "");
 		return c.redirect(`${base}${prefix}${path}${url.search}`, 301);
 	});
@@ -308,14 +311,14 @@ export function createApp(options: AppOptions = {}) {
 			query: (k: string) => string | undefined;
 		};
 	};
-	/** Korean has its own address, /ko: the outer app strips the prefix and sets this header. */
-	const isKoreanAddress = (c: PageRequest): boolean =>
-		c.req.header("x-citable-lang") === "ko";
+	/** Each language but English has its own address (/ko): the outer app strips the prefix and sets this header. */
+	const addressLang = (c: PageRequest): Lang | undefined =>
+		OWN_ADDRESS.find((lang) => lang === c.req.header("x-citable-lang"));
 	/** The language of this page: ?lang=, then its address, then the visitor's choice or browser. Never a redirect. */
 	const langOf = (c: PageRequest): Lang =>
 		pickLang({
 			query: c.req.query("lang"),
-			address: isKoreanAddress(c) ? "ko" : undefined,
+			address: addressLang(c),
 			cookie: c.req.header("cookie"),
 			acceptLanguage: c.req.header("accept-language"),
 		});
@@ -324,8 +327,8 @@ export function createApp(options: AppOptions = {}) {
 		LANGS.find((lang) => lang === c.req.query("lang"));
 	/** Where a redirect goes on: under the prefix of this address, whoever asks. */
 	const pre = (c: Parameters<typeof siteOf>[0] & PageRequest) =>
-		rootOf(c) + (isKoreanAddress(c) ? "/ko" : "");
-	/** An address without /ko follows the visitor, so no shared cache may keep its page. */
+		rootOf(c) + pfx(addressLang(c) ?? "en");
+	/** An address without a language prefix follows the visitor, so no shared cache may keep its page. */
 	const pageHeaders = (
 		c: PageRequest,
 		cacheControl?: string,
@@ -333,7 +336,7 @@ export function createApp(options: AppOptions = {}) {
 		vary: "Accept-Language, Cookie",
 		"cache-control":
 			cacheControl ??
-			(isKoreanAddress(c) ? "public, max-age=300" : "private, max-age=300"),
+			(addressLang(c) ? "public, max-age=300" : "private, max-age=300"),
 	});
 
 	app.get("/health", (c) => c.json({ status: "ok", service: "citable" }));
@@ -361,9 +364,11 @@ export function createApp(options: AppOptions = {}) {
 					"",
 					"about",
 					...EXAMPLES,
-					"ko",
-					"ko/about",
-					...EXAMPLES.map((e) => `ko/${e}`),
+					...OWN_ADDRESS.flatMap((lang) => [
+						lang,
+						`${lang}/about`,
+						...EXAMPLES.map((e) => `${lang}/${e}`),
+					]),
 				],
 				startedOn,
 			),
@@ -673,7 +678,7 @@ export function createApp(options: AppOptions = {}) {
 		);
 	});
 
-	// Korean pages live under /ko: the same routes, with the prefix taken off and the language noted for them.
+	// The other languages live under their own prefix (/ko): the same routes, with the prefix taken off and the language noted for them.
 	const outer = new Hono<{
 		Bindings: { requestIP?: (r: Request) => { address: string } | null };
 	}>();
@@ -685,11 +690,14 @@ export function createApp(options: AppOptions = {}) {
 		} catch {
 			ctx = undefined; // Bun and tests have none
 		}
-		if (!/^\/ko(\/|$)/.test(url.pathname))
-			return app.fetch(c.req.raw, c.env, ctx);
-		url.pathname = url.pathname.slice(3) || "/";
+		const prefixed = OWN_ADDRESS.find(
+			(lang) =>
+				url.pathname === `/${lang}` || url.pathname.startsWith(`/${lang}/`),
+		);
+		if (!prefixed) return app.fetch(c.req.raw, c.env, ctx);
+		url.pathname = url.pathname.slice(prefixed.length + 1) || "/";
 		const headers = new Headers(c.req.raw.headers);
-		headers.set("x-citable-lang", "ko");
+		headers.set("x-citable-lang", prefixed);
 		return app.fetch(
 			new Request(url, { method: c.req.method, headers, redirect: "manual" }),
 			c.env,

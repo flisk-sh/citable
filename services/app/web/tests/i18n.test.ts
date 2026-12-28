@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createApp } from "../src/app";
-import { fromAcceptLanguage, pickLang } from "../src/i18n";
+import { checkTitle, fromAcceptLanguage, pickLang } from "../src/i18n";
 import { fakeFetcher, goodSite } from "./fixtures";
 
 const make = () =>
@@ -150,5 +150,47 @@ describe("Korean pages live under /ko", () => {
 		const xml = await (await make().request("/sitemap.xml")).text();
 		expect(xml).toContain("https://citable.test/ko</loc>");
 		expect(xml).toContain("https://citable.test/ko/about</loc>");
+	});
+});
+
+describe.each([
+	["es", "es-MX", "¿Las respuestas de IA pueden", "Comparte esta calificación"],
+	["it", "it", "Le risposte dell'IA possono", "Condividi il punteggio"],
+] as const)("%s pages", (lang, htmlLang, heading, share) => {
+	const browser = { "accept-language": `${lang}-MX,${lang};q=0.9,en;q=0.5` };
+
+	it("has its own address, and follows the browser at the root", async () => {
+		for (const res of [
+			await make().request(`/${lang}`),
+			await make().request("/", { headers: browser }),
+		]) {
+			expect(res.status).toBe(200);
+			const html = await res.text();
+			expect(html).toContain(`<html lang="${htmlLang}">`);
+			expect(html.replaceAll("&#39;", "'")).toContain(heading);
+			expect(html).toContain(
+				`<link rel="canonical" href="https://citable.test/${lang}">`,
+			);
+			expect(html).toContain(`action="/${lang}/check"`);
+		}
+	});
+
+	it("keeps the prefix through a check, a report and the sitemap", async () => {
+		const go = await make().request(`/${lang}/check?url=example.com`, {
+			redirect: "manual",
+		});
+		expect(go.headers.get("location")).toBe(`/${lang}/example.com`);
+		const report = await (await make().request(`/${lang}/example.com`)).text();
+		expect(report).toContain(share);
+		const xml = await (await make().request("/sitemap.xml")).text();
+		expect(xml).toContain(`https://citable.test/${lang}/about</loc>`);
+	});
+
+	it("names every check of a report", async () => {
+		const res = await make().request("/api/check?url=example.com");
+		const { checks } = (await res.json()) as { checks: { title: string }[] };
+		for (const { title } of checks)
+			if (!["Sitemap", "llms.txt"].includes(title))
+				expect(checkTitle(lang, title)).not.toBe(title);
 	});
 });
