@@ -3,9 +3,10 @@
 
 import { es } from "./copy-es";
 import { it } from "./copy-it";
+import { zh } from "./copy-zh";
 import { SITE } from "./site";
 
-export const LANGS = ["en", "es", "it", "ko"] as const;
+export const LANGS = ["en", "es", "it", "ko", "zh"] as const;
 export type Lang = (typeof LANGS)[number];
 
 /** Each language's name in its own script, and the short label the header pill shows for it. */
@@ -14,6 +15,7 @@ export const LANG_NAMES: Record<Lang, { native: string; short: string }> = {
 	es: { native: "Español", short: "ES" },
 	it: { native: "Italiano", short: "IT" },
 	ko: { native: "한국어", short: "한국어" },
+	zh: { native: "简体中文", short: "中文" },
 };
 
 const isLang = (s: string | undefined): s is Lang =>
@@ -43,7 +45,7 @@ export function fromAcceptLanguage(
 }
 
 /**
- * The language of a page: ?lang=, then the address (/es, /it, /ko), then the choice that every flisk.si site shares
+ * The language of a page: ?lang=, then the address (/es, /it, /ko, /zh), then the choice that every flisk.si site shares
  * (flisk-sh/.github ADR 0017), then the browser's own list, then English. Only a click in the language menu writes the
  * choice (LANG_MENU_JS in ui.ts). A browser can still send an older cookie of one site before the shared one, so the
  * last one counts; a language we do not write is passed over and stays chosen for the other sites.
@@ -532,7 +534,7 @@ const ko: Copy = {
 	aboutQuestions: "자주 묻는 질문",
 };
 
-export const COPY: Record<Lang, Copy> = { en, es, it, ko };
+export const COPY: Record<Lang, Copy> = { en, es, it, ko, zh };
 
 /** The report's check titles, which checks.ts writes in English, in the other languages. */
 const CHECK_TITLES: Record<Exclude<Lang, "en">, Record<string, string>> = {
@@ -565,6 +567,19 @@ const CHECK_TITLES: Record<Exclude<Lang, "en">, Record<string, string>> = {
 		"llms.txt": "llms.txt",
 		"Response time": "Tempo di risposta",
 	},
+	zh: {
+		"AI answer engines can crawl the page": "AI 回答引擎可以抓取页面",
+		"Model training crawlers": "模型训练爬虫",
+		"The page can be indexed and quoted": "页面可以被索引和引用",
+		"Readable without JavaScript": "无需 JavaScript 即可阅读",
+		"Title and description": "标题和描述",
+		"Structured data (schema.org)": "结构化数据 (schema.org)",
+		Headings: "标题层级",
+		"Canonical address": "规范网址",
+		Sitemap: "站点地图",
+		"llms.txt": "llms.txt",
+		"Response time": "响应时间",
+	},
 	ko: {
 		"AI answer engines can crawl the page":
 			"AI 답변 엔진이 페이지를 크롤링할 수 있음",
@@ -584,5 +599,5 @@ const CHECK_TITLES: Record<Exclude<Lang, "en">, Record<string, string>> = {
 export const checkTitle = (lang: Lang, title: string): string =>
 	lang === "en" ? title : (CHECK_TITLES[lang][title] ?? title);
 
-/** The path prefix a language's pages live under: /es, /it or /ko, and English at the root. */
+/** The path prefix a language's pages live under: /es, /it, /ko or /zh, and English at the root. */
 export const pfx = (lang: Lang): string => (lang === "en" ? "" : `/${lang}`);

@@ -156,6 +156,7 @@ describe("Korean pages live under /ko", () => {
 describe.each([
 	["es", "es-MX", "¿Las respuestas de IA pueden", "Comparte esta calificación"],
 	["it", "it", "Le risposte dell'IA possono", "Condividi il punteggio"],
+	["zh", "zh-CN", "AI 回答能", "分享这个分数"],
 ] as const)("%s pages", (lang, htmlLang, heading, share) => {
 	const browser = { "accept-language": `${lang}-MX,${lang};q=0.9,en;q=0.5` };
 

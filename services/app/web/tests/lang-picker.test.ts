@@ -34,22 +34,23 @@ describe("header language pill", () => {
 			homePage(SITE, false, "ko"),
 		]) {
 			expect(rows(html).map((r) => r[1])).toEqual([...LANGS]);
-			expect(LANGS).toEqual(["en", "es", "it", "ko"]);
+			expect(LANGS).toEqual(["en", "es", "it", "ko", "zh"]);
 			expect(rows(html).map((r) => r[3])).toEqual([
 				"English",
 				"Español",
 				"Italiano",
 				"한국어",
+				"简体中文",
 			]);
 		}
 	});
 
 	it("marks the current language and only that one", () => {
 		const en = rows(homePage(SITE));
-		expect(en.map((r) => r[4])).toEqual([true, false, false, false]);
+		expect(en.map((r) => r[4])).toEqual([true, false, false, false, false]);
 		expect(picker(homePage(SITE))).toContain("<span>EN</span>");
 		const ko = rows(homePage(SITE, false, "ko"));
-		expect(ko.map((r) => r[4])).toEqual([false, false, false, true]);
+		expect(ko.map((r) => r[4])).toEqual([false, false, false, true, false]);
 		expect(picker(homePage(SITE, false, "ko"))).toContain(
 			"<span>한국어</span>",
 		);
