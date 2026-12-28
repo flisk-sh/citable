@@ -30,6 +30,15 @@ const MAX_TYPES = 20;
 /** Text read for the word count: enough for the 250-word line many times over, and a bound on CPU for large pages. */
 const MAX_TEXT_CHARS = 20_000;
 
+/** Chinese and Japanese are written without spaces, so their characters are counted instead: two make a word. */
+const UNSPACED = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\u30fc]/gu;
+const countWords = (text: string): number =>
+	text
+		.replace(UNSPACED, " ")
+		.split(/\s+/)
+		.filter((w) => /\p{L}|\p{N}/u.test(w)).length +
+	Math.ceil((text.match(UNSPACED)?.length ?? 0) / 2);
+
 const GENERATORS = [
 	"WordPress",
 	"Wix",
@@ -253,9 +262,7 @@ export async function readPage(html: string): Promise<PageFacts> {
 		2000,
 	);
 	facts.metaRobots = plain(facts.metaRobots.slice(0, 1000));
-	facts.words = decode(text.join(""))
-		.split(/\s+/)
-		.filter((w) => /\p{L}|\p{N}/u.test(w)).length;
+	facts.words = countWords(decode(text.join("")));
 	return facts;
 }
 

@@ -22,6 +22,15 @@ describe("readPage", () => {
 		expect(facts.words).toBeLessThan(420);
 	});
 
+	it("counts Chinese and Japanese, which have no spaces, by their characters", async () => {
+		const count = async (body: string) =>
+			(await readPage(`<body><p>${body}</p></body>`)).words;
+		expect(await count("发票会自己付款。".repeat(100))).toBe(350);
+		// Nine characters and "AI".
+		expect(await count("コーヒーを飲む AI 回答")).toBe(6);
+		expect(await count("three plain words")).toBe(3);
+	});
+
 	it("decodes entities in the title and description", async () => {
 		const facts = await readPage(
 			'<title>Tom &amp; Jerry&#39;s &#x2014; shop</title><meta name="description" content="A &quot;b&quot;">',
