@@ -34,26 +34,32 @@ describe("header language pill", () => {
 			homePage(SITE, false, "ko"),
 		]) {
 			expect(rows(html).map((r) => r[1])).toEqual([...LANGS]);
-			expect(LANGS).toEqual(["en", "ko"]);
-			expect(rows(html).map((r) => r[3])).toEqual(["English", "한국어"]);
+			expect(LANGS).toEqual(["en", "es", "it", "ko"]);
+			expect(rows(html).map((r) => r[3])).toEqual([
+				"English",
+				"Español",
+				"Italiano",
+				"한국어",
+			]);
 		}
 	});
 
 	it("marks the current language and only that one", () => {
 		const en = rows(homePage(SITE));
-		expect(en.map((r) => r[4])).toEqual([true, false]);
+		expect(en.map((r) => r[4])).toEqual([true, false, false, false]);
 		expect(picker(homePage(SITE))).toContain("<span>EN</span>");
 		const ko = rows(homePage(SITE, false, "ko"));
-		expect(ko.map((r) => r[4])).toEqual([false, true]);
+		expect(ko.map((r) => r[4])).toEqual([false, false, false, true]);
 		expect(picker(homePage(SITE, false, "ko"))).toContain(
 			"<span>한국어</span>",
 		);
 	});
 
 	it("links to the same page in the other language, or to its home page", () => {
-		expect(rows(aboutPage(SITE))[1][0]).toBe("/ko/about");
+		expect(rows(aboutPage(SITE))[3][0]).toBe("/ko/about");
+		expect(rows(aboutPage(SITE))[1][0]).toBe("/es/about");
 		expect(rows(homePage(SITE, false, "ko"))[0][0]).toBe("/?lang=en");
-		expect(rows(homePage(SITE))[1][0]).toBe("/ko");
+		expect(rows(homePage(SITE))[2][0]).toBe("/it");
 	});
 
 	it("is a native details and summary with an accessible name, and has no other switcher", () => {
