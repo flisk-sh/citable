@@ -31,7 +31,7 @@ export const es: Copy = {
 		},
 		{
 			q: "¿Qué se guarda?",
-			a: "Ningún reporte se escribe en disco. El reporte se queda en memoria una hora, para que un enlace compartido no vuelva a descargar el sitio, y luego se olvida. Las revisiones hechas desde un asistente de IA dejan solo conteos anónimos (si funcionó, un rango de calificación, qué pasos faltan), nunca la dirección. Las llamadas a herramientas MCP también se cuentan, solo el nombre de la herramienta y un número (nada sobre la llamada), y ese total es público en /api/count.",
+			a: "Ningún reporte se escribe en disco. El reporte se queda en memoria una hora, para que un enlace compartido no vuelva a descargar el sitio, y luego se olvida. Las revisiones hechas desde un asistente de IA dejan solo conteos anónimos (si funcionó, un rango de calificación, qué pasos faltan), nunca la dirección. Las llamadas a herramientas MCP también se cuentan, solo el nombre de la herramienta y un número (nada sobre la llamada), y ese total es público en /api/count. El sitio cuenta además las páginas vistas y los clics en enlaces y botones, sin cookies.",
 		},
 	],
 	navHow: "Cómo funciona",
@@ -133,7 +133,7 @@ export const es: Copy = {
 	grade: "nota",
 	nothingToFix: "✓ Nada que arreglar",
 	toFix: (n, worth) =>
-		`${n} ${n === 1 ? "cosa" : "cosas"} por arreglar${worth > 0 ? `, valen hasta ${worth} puntos` : ""}`,
+		`${n} ${n === 1 ? "cosa" : "cosas"} por arreglar${worth > 0 ? `, ${n === 1 ? "vale" : "valen"} hasta ${worth} ${worth === 1 ? "punto" : "puntos"}` : ""}`,
 	checkedAt: (when) => `Revisado ${when} UTC`,
 	checkAgain: "Revisar otra vez",
 	answerEngines: "Motores de respuestas",

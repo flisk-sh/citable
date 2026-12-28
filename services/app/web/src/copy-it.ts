@@ -31,7 +31,7 @@ export const it: Copy = {
 		},
 		{
 			q: "Che cosa viene conservato?",
-			a: "Nessun report viene scritto su disco. Il report resta in memoria per un'ora, così un link condiviso non riscarica il sito, poi viene dimenticato. I controlli fatti da un assistente IA lasciano solo conteggi anonimi (se è andato a buon fine, una fascia di punteggio, quali passi restano), mai l'indirizzo. Vengono contate anche le chiamate agli strumenti MCP, solo il nome dello strumento e un numero (nulla sulla chiamata), e il totale è pubblico su /api/count.",
+			a: "Nessun report viene scritto su disco. Il report resta in memoria per un'ora, così un link condiviso non riscarica il sito, poi viene dimenticato. I controlli fatti da un assistente IA lasciano solo conteggi anonimi (se è andato a buon fine, una fascia di punteggio, quali passi restano), mai l'indirizzo. Vengono contate anche le chiamate agli strumenti MCP, solo il nome dello strumento e un numero (nulla sulla chiamata), e il totale è pubblico su /api/count. Il sito conta inoltre le visualizzazioni di pagina e i clic su link e pulsanti, senza cookie.",
 		},
 	],
 	navHow: "Come funziona",
@@ -130,7 +130,7 @@ export const it: Copy = {
 	grade: "voto",
 	nothingToFix: "✓ Niente da correggere",
 	toFix: (n, worth) =>
-		`${n} ${n === 1 ? "cosa" : "cose"} da correggere${worth > 0 ? `, ${worth === 1 ? "vale" : "valgono"} fino a ${worth} ${worth === 1 ? "punto" : "punti"}` : ""}`,
+		`${n} ${n === 1 ? "cosa" : "cose"} da correggere${worth > 0 ? `, ${n === 1 ? "vale" : "valgono"} fino a ${worth} ${worth === 1 ? "punto" : "punti"}` : ""}`,
 	checkedAt: (when) => `Controllato il ${when} UTC`,
 	checkAgain: "Controlla di nuovo",
 	answerEngines: "Motori di risposta",

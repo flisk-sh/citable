@@ -34,9 +34,9 @@ nav{display:flex;gap:22px;margin-left:auto;font-size:15px}nav a{color:var(--mute
 .lang-menu a:hover{background:var(--sunk)}
 .lang-menu a[aria-current="true"]{color:var(--pass);font-weight:600}
 .lang-menu a[aria-current="true"]::after{content:"\\2713"}
-/* The header stays on one row: the search form gives way first (its host prefix hides below 860px), then the nav (hidden on phones when a form is shown). */
+/* The header stays on one row: the search form gives way first (its host prefix hides below 860px), then the nav (hidden below 1000px when a form is shown). */
 @media (max-width:860px){.bar .addr .pre{display:none}}
-@media (max-width:640px){.bar form+nav+.lang{margin-left:auto}}
+@media (max-width:1000px){.bar form+nav{display:none}.bar form+nav+.lang{margin-left:auto}}
 .addr{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px}
 .addr:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .addr .pre{font-family:var(--mono);color:var(--muted);padding-left:12px;white-space:nowrap;font-size:16px}
