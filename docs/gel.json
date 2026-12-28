@@ -1,5 +1,6 @@
 {
   "mode": "block",
+  "finished": { "what": "Opened a report", "page": ["/*.*"] },
   "guards": {
     "secret-scan": "block",
     "pinned-actions": "report",

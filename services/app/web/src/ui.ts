@@ -205,7 +205,7 @@ export function homePage(
 		lang,
 		{
 			path: "",
-			title: `${SITE.name}: ${c.tagline}`,
+			title: `Flisk ${SITE.name}: ${c.tagline}`,
 			description: c.description,
 			noindex,
 		},
