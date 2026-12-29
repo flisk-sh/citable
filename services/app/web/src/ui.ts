@@ -62,6 +62,7 @@ section.block{padding:72px 0 0}
 h1.score{font-size:clamp(88px,13vw,136px);line-height:.86;font-weight:450;letter-spacing:-.016em;margin:0;color:var(--c);font-variant-numeric:tabular-nums}.score small{font-size:.26em;letter-spacing:-.01em;font-weight:600;color:var(--muted);margin-left:.2em}
 .verdict{font-size:20px;line-height:1.45;margin:20px 0 4px;max-width:34ch;text-wrap:pretty}.verdict b{color:var(--c)}.verdict b+b{color:var(--fg)}
 .meta{margin:0 0 22px;color:var(--muted);font-size:15px}.row{display:flex;gap:10px;flex-wrap:wrap}
+.voto{margin:22px 0 0;padding:18px 20px;border:2px solid var(--warn);border-radius:12px;background:var(--card)}.voto .kicker{margin:0;font-size:13px;font-weight:700;color:var(--warn)}.voto h2{margin:6px 0 4px;font-size:20px;line-height:1.3;overflow-wrap:anywhere}.voto p{margin:0 0 14px;font-size:15px}.voto .kicker{margin:0}.voto .btn{background:var(--fg);color:var(--bg)}.voto .btn:hover{background:color-mix(in srgb,var(--fg) 86%,var(--bg))}
 .split{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.split li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 4.4em;gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35}
 .track{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}.track i{display:block;height:100%;background:var(--pass);width:calc(var(--p)*1%)}.lost .track{background:color-mix(in srgb,var(--fail) 45%,var(--sunk))}.pts{font:13px var(--mono);color:var(--muted);text-align:right;white-space:nowrap}
 .received{margin:0;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 18px 40px -28px rgba(19,26,42,.5)}
@@ -327,6 +328,16 @@ export function shareLinks(
 const scoreClass = (score: number) =>
 	score >= 75 ? "pass" : score >= 50 ? "warn" : "fail";
 
+/**
+ * The way to people, after the fixes: Voto's /claim?site= opens the listed product's claim page, or its launch form with the
+ * address filled in (flisk-sh/voto ADR 0019). Citable keeps no votes and no list; nothing is sent until the visitor clicks.
+ */
+function votoCard(report: Report, lang: Lang): string {
+	const t = COPY[lang];
+	const site = encodeURIComponent(new URL(report.url).origin);
+	return `<aside class="voto"><p class="kicker">${t.votoKicker}</p><h2>${t.votoTitle(esc(report.host))}</h2><p>${t.votoText}</p><a class="btn" href="${SITE.voto}/claim?site=${site}" rel="noopener" target="_blank">${t.votoLaunch} →</a></aside>`;
+}
+
 export function reportPage(
 	report: Report,
 	publicUrl: string,
@@ -419,6 +430,7 @@ ${
 <details><summary>${t.handedText}</summary><pre>${esc(prompt)}</pre></details>`
 		: `<div class="row"><a class="btn" href="${SITE.connector}" rel="noopener" target="_blank">${t.winAdd}</a></div>`
 }
+${report.page ? votoCard(report, lang) : ""}
 </div><div class="drawn">${drawn}${training.length ? `<p class="training">${t.training(training.length - trainingBlocked, trainingBlocked)}</p>` : ""}</div>${report.partial ? "" : split(report.checks, lang)}</section>
 ${
 	fixes > 0

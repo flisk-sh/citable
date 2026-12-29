@@ -145,6 +145,11 @@ export interface Copy {
 	winBadge: string;
 	askChatGpt: string;
 	askClaude: string;
+	/** The one card under a report that leads to Voto, Flisk's launch site. `host` is already escaped. */
+	votoKicker: string;
+	votoTitle: (host: string) => string;
+	votoText: string;
+	votoLaunch: string;
 	proText: string;
 	proLink: string;
 	handedText: string;
@@ -297,6 +302,10 @@ const en: Copy = {
 		"Or run it weekly in CI with flisk-sh/citable@v1 (urls: example.com), and put the badge in your README.",
 	askChatGpt: "Ask ChatGPT",
 	askClaude: "Ask Claude",
+	votoKicker: "Found by AI is half of it",
+	votoTitle: (host) => `Is ${host} yours? Get people to find it too`,
+	votoText: "Launch it on Voto for free. Sign in with GitHub and pick a day.",
+	votoLaunch: "Launch on Voto",
 	proText: "Need to check many sites, with a report for clients?",
 	proLink: "Get Citable Pro",
 	handedText: "The text it hands over",
@@ -486,6 +495,11 @@ const ko: Copy = {
 		"또는 CI에서 주간으로 실행하세요: - uses: flisk-sh/citable@v1 (urls: example.com) — 그리고 README에 배지를 넣으세요.",
 	askChatGpt: "ChatGPT에 물어보기",
 	askClaude: "Claude에 물어보기",
+	votoKicker: "AI에게 발견되는 것은 절반입니다",
+	votoTitle: (host) => `${host}의 주인이신가요? 사람들도 찾게 하세요`,
+	votoText:
+		"Voto에 무료로 출시하세요. GitHub로 로그인하고 날짜를 고르면 됩니다.",
+	votoLaunch: "Voto에 출시하기",
 	proText: "여러 사이트를 검사하고 고객용 보고서가 필요하신가요?",
 	proLink: "Citable Pro 문의하기",
 	handedText: "전달되는 텍스트",
