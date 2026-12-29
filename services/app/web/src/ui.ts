@@ -107,8 +107,13 @@ export const keepAsked = (html: string, lang: Lang | undefined): string =>
 const ADDRESS_END = "</button></form>";
 
 /** The address bar the visitor types into: Citable's host in front, as the address it will open. */
-const form = (publicUrl: string, lang: Lang, value = "") =>
-	`<form class="addr" action="${rootOf(publicUrl)}${pfx(lang)}/check" method="get" role="search"><span class="pre" aria-hidden="true">${esc(new URL(publicUrl).host)}/</span><input type="text" name="url" value="${esc(value)}" placeholder="example.com" aria-label="${esc(COPY[lang].addressLabel)}" autocomplete="url" inputmode="url" spellcheck="false" required><button type="submit">${COPY[lang].check}</button></form>`;
+const form = (
+	publicUrl: string,
+	lang: Lang,
+	value = "",
+	autofocus = false,
+) =>
+	`<form class="addr" action="${rootOf(publicUrl)}${pfx(lang)}/check" method="get" role="search"><span class="pre" aria-hidden="true">${esc(new URL(publicUrl).host)}/</span><input type="text" name="url" value="${esc(value)}" placeholder="example.com" aria-label="${esc(COPY[lang].addressLabel)}" autocomplete="url" inputmode="url" spellcheck="false" required${autofocus ? " autofocus" : ""}><button type="submit">${COPY[lang].check}</button></form>`;
 
 /** Closes the language menu on Escape and on a click outside it. Its hash is allowed in the CSP (guard.ts), nothing else is. */
 export const LANG_MENU_JS =
@@ -213,7 +218,7 @@ export function homePage(
 		`<div class="wrap"><section class="two"><div>
 <h1>${c.h1Before}<em>${c.h1Em}</em>${c.h1After}</h1>
 <p class="lede">${c.lede(host)}</p>
-${form(publicUrl, lang)}
+${form(publicUrl, lang, "", true)}
 <p class="examples">${c.tryLabel} ${EXAMPLES.map((e) => `<a href="${root}${pfx(lang)}/${e}">${e}</a>`).join("")}</p>
 <p class="note">${c.note}</p>
 </div>${sample(lang)}</section>
