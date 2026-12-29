@@ -107,12 +107,7 @@ export const keepAsked = (html: string, lang: Lang | undefined): string =>
 const ADDRESS_END = "</button></form>";
 
 /** The address bar the visitor types into: Citable's host in front, as the address it will open. */
-const form = (
-	publicUrl: string,
-	lang: Lang,
-	value = "",
-	autofocus = false,
-) =>
+const form = (publicUrl: string, lang: Lang, value = "", autofocus = false) =>
 	`<form class="addr" action="${rootOf(publicUrl)}${pfx(lang)}/check" method="get" role="search"><span class="pre" aria-hidden="true">${esc(new URL(publicUrl).host)}/</span><input type="text" name="url" value="${esc(value)}" placeholder="example.com" aria-label="${esc(COPY[lang].addressLabel)}" autocomplete="url" inputmode="url" spellcheck="false" required${autofocus ? " autofocus" : ""}><button type="submit">${COPY[lang].check}</button></form>`;
 
 /** Closes the language menu on Escape and on a click outside it. Its hash is allowed in the CSP (guard.ts), nothing else is. */
