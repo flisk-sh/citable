@@ -1,6 +1,7 @@
 {
   "mode": "block",
   "finished": { "what": "Opened a report", "page": ["/*.*"] },
+  "next": { "what": "Went to launch the site on Voto", "click": ["voto.flisk.si/claim*"] },
   "guards": {
     "secret-scan": "block",
     "pinned-actions": "report",

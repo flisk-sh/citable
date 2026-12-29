@@ -15,6 +15,8 @@ export const SITE = {
 	lang: "en",
 	locale: "en_US",
 	author: { name: "Flisk", url: "https://flisk.sh" },
+	/** Flisk's launch site, where a report sends an owner who wants people to find their site too. */
+	voto: "https://voto.flisk.si",
 	/** An X handle with the @, or empty. */
 	twitter: "",
 	themeColor: { light: "#f3f5f9", dark: "#0f131b" },

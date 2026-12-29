@@ -154,6 +154,11 @@ export const es: Copy = {
 		"O ejecútalo cada semana en CI con flisk-sh/citable@v1 (urls: example.com) y pon la insignia en tu README.",
 	askChatGpt: "Preguntar a ChatGPT",
 	askClaude: "Preguntar a Claude",
+	votoKicker: "Que te encuentre la IA es la mitad",
+	votoTitle: (host) =>
+		`¿${host} es tuyo? Haz que la gente también lo encuentre`,
+	votoText: "Lánzalo gratis en Voto. Inicia sesión con GitHub y elige un día.",
+	votoLaunch: "Lanzar en Voto",
 	proText: "¿Necesitas revisar muchos sitios, con reportes para clientes?",
 	proLink: "Consigue Citable Pro",
 	handedText: "El texto que entrega",
