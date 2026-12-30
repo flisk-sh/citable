@@ -64,6 +64,12 @@ export function withoutChecks(report: Report, skip: Set<string>): Report {
 	return { ...report, checks, score, grade: grade(score) };
 }
 
+const CAUSE_NAMES = {
+	access: "Access",
+	javascript: "Without JavaScript",
+	statement: "What it says",
+};
+
 const glyph: Record<Check["status"], string> = {
 	pass: "✓",
 	warn: "!",
@@ -83,6 +89,8 @@ function text(report: Report): string {
 		lines.push(
 			`  Partial: the page answered ${report.partial}, so its contents were not checked.`,
 		);
+	for (const c of report.causes ?? [])
+		lines.push(`  ${CAUSE_NAMES[c.id]} (${c.state}): ${c.summary}`);
 	const answers = report.crawlers.filter((c) => c.role === "answers");
 	const blocked = answers.filter((c) => !c.allowed).map((c) => c.token);
 	lines.push(
@@ -108,6 +116,15 @@ function markdown(report: Report): string {
 	const lines = [
 		`### ${report.finalUrl}: ${report.score}/100 (grade ${report.grade})`,
 		"",
+		...(report.causes
+			? [
+					...report.causes.map(
+						(c) =>
+							`- **${CAUSE_NAMES[c.id]}** (${c.state}): ${cell(c.summary)}`,
+					),
+					"",
+				]
+			: []),
 		"| | Check | Points | Result |",
 		"| --- | --- | --- | --- |",
 		...report.checks.map(

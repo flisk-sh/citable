@@ -144,6 +144,19 @@ export const es: Copy = {
 		`Rastreadores de entrenamiento: ${a} permitidos, ${b} bloqueados. No cuenta en la calificación: no cambia si las respuestas te citan.`,
 	partial: (status) =>
 		`Reporte parcial: la página respondió ${status}, así que no se revisó su contenido.`,
+	causesTitle: "¿Puede la IA entrar, leerla y saber qué es?",
+	causeNames: {
+		access: "Acceso",
+		javascript: "Sin JavaScript",
+		statement: "Lo que dice",
+	},
+	causeStates: {
+		found: "Detectado",
+		likely: "Probable",
+		clear: "Sin problema",
+		yours: "Tú decides",
+		unknown: "Sin revisar",
+	},
 	fixFirst: "Arregla primero",
 	details: "Detalles",
 	winTitle: "Nada que arreglar: que siga así",
@@ -199,7 +212,7 @@ export const es: Copy = {
 	aboutCrumb: "Acerca de",
 	aboutH1: "Cómo funciona el revisor",
 	aboutBody: (base) => [
-		`En cada revisión, Citable descarga como máximo cuatro direcciones del sitio: la página, <code>/robots.txt</code>, <code>/llms.txt</code> y el sitemap. Se identifica como <code>CitableBot/1.0 (+${base}/about)</code>, solo envía peticiones GET, sigue máximo cinco redirecciones, lee hasta 2 MB y solo llega a direcciones públicas en los puertos 80 y 443.`,
+		`En cada revisión, Citable descarga la página, <code>/robots.txt</code>, <code>/llms.txt</code> y el sitemap, y se identifica como <code>CitableBot/1.0 (+${base}/about)</code>. Para encontrar reglas de firewall vuelve a pedir la página con los nombres de hasta tres rastreadores de IA (OAI-SearchBot, Claude-SearchBot, PerplexityBot) y, si rechazan alguno, como un navegador; esas peticiones también nombran a Citable. Además, solo envía peticiones GET, sigue máximo cinco redirecciones, lee hasta 2 MB y solo llega a direcciones públicas en los puertos 80 y 443.`,
 		`Cada reporte se queda en memoria una hora, para que un enlace compartido no vuelva a descargar el sitio, y luego se olvida. Ningún reporte se guarda en disco; no hay base de datos de reportes ni cuentas. De las revisiones hechas desde un asistente de IA se guardan conteos anónimos (si funcionó, un rango de calificación, qué pasos faltan), nunca la dirección. Cada llamada a una herramienta MCP también suma uno al total de esa herramienta, guardado en Cloudflare Durable Object: un nombre y un número, nada sobre la llamada. El total es público en /api/count.`,
 		`Las reglas de robots se leen como dice el RFC 9309: el grupo que nombra al rastreador, si no, el grupo <code>*</code>, y gana la regla más larga que coincida. Citable no se hace pasar por otro rastreador, así que un firewall que bloquea ciertos user agents puede tratar distinto a los reales.`,
 		`El sitio cuenta las páginas vistas y en qué enlaces y botones se hace clic, con analítica sin cookies (Flisk Analytics): sin cookies, sin huella digital, nada que identifique a un visitante. Un identificador de sesión aleatorio vive en la memoria de la pestaña y se va con ella. La dirección de un reporte es parte de la ruta de la página, así que el conteo sí incluye qué sitios se consultaron, pero nunca quién.`,

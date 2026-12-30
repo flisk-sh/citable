@@ -82,6 +82,8 @@ function verdict(report: Report, page: Page, states: State[]): string {
 		problems.push(`robots.txt shuts out ${list(part)} in part`);
 	if (page.nosnippet) problems.push("the page forbids quoting it (nosnippet)");
 	if (page.shell) problems.push("the page has no text until JavaScript runs");
+	if (report.causes?.some((c) => c.id === "access" && c.state === "likely"))
+		problems.push("a CDN or firewall rule seems to refuse AI crawlers");
 	if (problems.length) return `${report.host}: ${problems.join("; ")}.`;
 	const content = byId(report, "content");
 	if (content.status !== "pass" && !page.truncated)
@@ -224,6 +226,18 @@ function unreachable(report: Report): string {
 const RECHECK_AFTER_CHANGE =
 	"After a change, check_site with fresh: true reads the site again.";
 
+const CAUSE_NAMES = {
+	access: "Access",
+	javascript: "Without JavaScript",
+	statement: "What it says",
+};
+
+/** The three reasons, told apart. */
+const causeLines = (report: Report) =>
+	(report.causes ?? []).map(
+		(c) => `${CAUSE_NAMES[c.id]} (${c.state}): ${clip(c.summary, 600)}`,
+	);
+
 /** The page answered something other than 200, so there is nothing to show or score. */
 function notRead(report: Report): string {
 	const status = report.partial as number;
@@ -233,6 +247,7 @@ function notRead(report: Report): string {
 		return [
 			`${report.host}: the site refused Citable's crawler (${status}), so the page was never read. AI crawlers may be refused too.`,
 			letsIn(report),
+			...causeLines(report),
 			`What to change: ${byId(report, "indexable").fix}`,
 			RECHECK_AFTER_CHANGE,
 		].join("\n");
@@ -267,7 +282,7 @@ export function journey(
 	});
 	const states = steps.map((s) => s.state);
 	const open = states.some(unfinished);
-	const out = [verdict(report, page, states)];
+	const out = [verdict(report, page, states), ...causeLines(report)];
 	const age = Math.floor(
 		(now.getTime() - Date.parse(report.checkedAt)) / 60000,
 	);
@@ -321,7 +336,7 @@ export function journey(
 		);
 		if (states.every((s) => s === "done"))
 			out.push(
-				"A redesign, a move to another host or an edit to robots.txt can shut crawlers out again; check_site with fresh: true reads robots.txt and the page again (it cannot see a firewall that blocks only AI crawlers).",
+				"A redesign, a move to another host or an edit to robots.txt can shut crawlers out again; check_site with fresh: true reads robots.txt and the page again (a firewall that checks crawler IP addresses shows only in the site's logs).",
 			);
 		if (page.more.length)
 			out.push(
@@ -351,7 +366,7 @@ export function journey(
 			);
 	}
 	out.push(
-		`Score: ${report.score}/100 (grade ${report.grade})${page.truncated ? ", counting only what was read" : ""}. Not checked: firewall or bot rules aimed at AI crawlers (Cloudflare and some hosts have such a setting)${open ? ", and whether any engine cites the page" : ""}. One page was read.`,
+		`Score: ${report.score}/100 (grade ${report.grade})${page.truncated ? ", counting only what was read" : ""}. Not checked: firewall rules that go by the crawler's IP address${open ? ", and whether any engine cites the page" : ""}. One page was read.`,
 	);
 	// Without this line the connector answers in text only and the reader never reaches the report, the share
 	// card or the badge — the web funnel and the MCP funnel were two unlinked products.

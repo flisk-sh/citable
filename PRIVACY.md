@@ -6,8 +6,8 @@ Flisk is an open-source GitHub organisation. This page names no company and no p
 
 ## What you type
 
-- **A site address.** When you check a site, Citable fetches that address, its `robots.txt`, its sitemap and `llms.txt`, as a crawler would, with the user agent `CitableBot/1.0`. Requests to private network addresses are refused.
-- **What is kept from a check.** The report: the address, the final address after redirects, the time, the score, the result of each check, which crawlers `robots.txt` lets in, and the page's title, description, first heading and word count. The page itself is not saved.
+- **A site address.** When you check a site, Citable fetches that address, its `robots.txt`, its sitemap and `llms.txt`, as a crawler would, with the user agent `CitableBot/1.0`. It also asks for the page under the names of up to three AI crawlers, and once like a browser if one is refused, with Citable named in each. Requests to private network addresses are refused.
+- **What is kept from a check.** The report: the address, the final address after redirects, the time, the score, the result of each check, which crawlers `robots.txt` lets in, the page's title, description, first heading and word count, and a line for each of the three causes (which may repeat the title, description and heading). The page itself is not saved.
 - **How long.** A report is kept for one hour in the memory of the running Worker and in Cloudflare's edge cache (the Cache API, `max-age=3600`), so a shared link does not fetch the site again. Reports with an error or with files that did not answer are not cached. Edge cache entries are managed by Cloudflare; this code sets only the one-hour lifetime.
 - **Your connection address.** Citable counts checks per client address to limit each client to a number of new checks per hour (30 on the live site). The counters are held in memory only and are not written to a table or file. Behind Cloudflare the address comes from the `cf-connecting-ip` header.
 
@@ -30,7 +30,7 @@ Flisk is an open-source GitHub organisation. This page names no company and no p
 - **Flisk's shared header and footer scripts** (`https://flisk.si/assets/bar.js` and `footer.js`) are loaded on every page. They are served from another repository and were not read for this page, so this page cannot say what they do beyond showing a bar and footer.
 - **Flisk Sans**, the typeface, loads its stylesheet from `https://flisk.si` and its font files from GitHub (`raw.githubusercontent.com`), so GitHub receives your IP address.
 - **DevHunt**: the footer shows a badge image loaded from `devhunt.org`, which sees that request.
-- **The sites you check** see a request from `CitableBot/1.0`.
+- **The sites you check** see requests from `CitableBot/1.0`, and requests under AI crawler and browser names that also say `Citable/1.0`.
 - **Claude connector**: when you use Citable from Claude, requests to `/mcp` come from Anthropic's servers, so the address Citable sees is Anthropic's, and those calls share one rate limit.
 
 ## What this page does not cover

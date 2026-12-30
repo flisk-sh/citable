@@ -5,8 +5,9 @@ export function fakeFetcher(
 	responses: Record<string, Partial<Fetched>>,
 	calls: string[] = [],
 ): Fetcher {
-	return async (url) => {
-		calls.push(url);
+	return async (url, options) => {
+		// The requests under other names (causes.ts) are not reads of a page: tests of those watch them themselves.
+		if (!options?.userAgent) calls.push(url);
 		const r = responses[url];
 		return {
 			url,
@@ -64,3 +65,13 @@ export function goodSite(
 		},
 	};
 }
+
+/** `base`, except that a request whose user agent matches `refuse` gets 403, like a CDN rule. */
+export const firewall =
+	(base: Fetcher, refuse: RegExp): Fetcher =>
+	async (url, options) => {
+		const answer = await base(url, options);
+		return refuse.test(options?.userAgent ?? "CitableBot")
+			? { ...answer, status: 403, body: "" }
+			: answer;
+	};
