@@ -178,9 +178,9 @@ function statementCause(page: Seen["page"]): Cause {
 	});
 	if (!page) return is("unknown", "Not checked: the page was not read.");
 	const missing = [
-		page.title ? "" : "a title",
-		page.description ? "" : "a description",
-		page.h1 ? "" : "a main heading",
+		page.title ? "" : "title",
+		page.description ? "" : "description",
+		page.h1 ? "" : "main heading",
 	].filter(Boolean);
 	if (missing.length)
 		return is(
