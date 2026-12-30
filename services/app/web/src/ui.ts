@@ -474,7 +474,7 @@ ${ledger(t.notes, notes)}
 					`<li><a href="${esc(l.href)}" rel="noopener" target="_blank">${esc(l.name)}</a></li>`,
 			)
 			.join("")}</ul></section>
-<p class="note">${t.proText} <a href="mailto:hello@flisk.sh?subject=Citable%20Pro">${t.proLink} →</a></p></div>`,
+<p class="note">${t.proText} <a href="mailto:hello@flisk.si?subject=Citable%20Pro">${t.proLink} →</a></p></div>`,
 		report.host,
 	);
 }
