@@ -1,6 +1,7 @@
 // Languages. The pages are written once per language here and picked per request (pickLang). The checks' own findings (checks.ts) stay in English; their titles
 // are translated in `checkTitle`.
 
+import type { Cause, CauseState } from "./causes";
 import { es } from "./copy-es";
 import { it } from "./copy-it";
 import { zh } from "./copy-zh";
@@ -138,6 +139,10 @@ export interface Copy {
 	partial: (status: string) => string;
 	fixFirst: string;
 	details: string;
+	/** The three plain reasons, above the fixes. Their findings stay in English, like the checks'. */
+	causesTitle: string;
+	causeNames: Record<Cause["id"], string>;
+	causeStates: Record<CauseState, string>;
 	/** A passing report gets its own card: keep it, and re-check it. */
 	winTitle: string;
 	winText: string;
@@ -292,6 +297,19 @@ const en: Copy = {
 		`Training crawlers: ${a} allowed, ${b} blocked. Not scored: it does not change whether answers cite you.`,
 	partial: (status) =>
 		`Partial report: the page answered ${status}, so its contents were not checked.`,
+	causesTitle: "Can AI get in, read it, and tell what it is?",
+	causeNames: {
+		access: "Access",
+		javascript: "Without JavaScript",
+		statement: "What it says",
+	},
+	causeStates: {
+		found: "Found",
+		likely: "Likely",
+		clear: "Clear",
+		yours: "Your call",
+		unknown: "Not checked",
+	},
 	fixFirst: "Fix first",
 	details: "Details",
 	winTitle: "Nothing to fix — keep it that way",
@@ -345,7 +363,7 @@ const en: Copy = {
 	aboutCrumb: "About",
 	aboutH1: "How the checker works",
 	aboutBody: (base) => [
-		`For each check, Citable fetches at most four addresses from the site: the page, <code>/robots.txt</code>, <code>/llms.txt</code> and the sitemap. It identifies itself as <code>CitableBot/1.0 (+${base}/about)</code>, sends only GET requests, follows at most five redirects, reads at most 2 MB, and only reaches public addresses on ports 80 and 443.`,
+		`For each check, Citable fetches the page, <code>/robots.txt</code>, <code>/llms.txt</code> and the sitemap, and identifies itself as <code>CitableBot/1.0 (+${base}/about)</code>. To find firewall rules it then asks for the page again under the names of up to three AI crawlers (OAI-SearchBot, Claude-SearchBot, PerplexityBot), and, if one is refused, like a browser; each of those requests also names Citable. It sends only GET requests, follows at most five redirects, reads at most 2 MB, and only reaches public addresses on ports 80 and 443.`,
 		`A report is kept in memory for an hour so a shared link does not fetch the site again, then forgotten. No report is stored on disk; there is no database of reports and no account. For checks made from an AI assistant, anonymous counts are kept (whether it worked, a score range, which steps are open), never the address. Each MCP tool call also adds one to a total for the tool, kept in Cloudflare Durable Object storage: a tool name and a number, nothing about the call. The total is public at /api/count.`,
 		`Robots rules are read as RFC 9309 says: the group that names a crawler, else the <code>*</code> group, and the longest matching rule. Citable does not pretend to be another crawler, so a firewall that blocks some user agents may treat the real ones differently.`,
 		`The site counts pageviews and which links and buttons are clicked, with cookieless analytics (Flisk Analytics): no cookies, no fingerprinting, nothing that identifies a visitor — a random session id lives in the tab's memory and goes with it. A report's address is part of the page path, so the count does include which sites were looked up, but never who looked.`,
@@ -485,6 +503,19 @@ const ko: Copy = {
 		`학습용 크롤러: ${a}개 허용, ${b}개 차단. 답변의 인용 여부에는 영향이 없으므로 점수에 넣지 않습니다.`,
 	partial: (status) =>
 		`부분 리포트: 페이지가 ${status}(으)로 응답해 내용은 검사하지 못했습니다.`,
+	causesTitle: "AI가 들어와서 읽고, 무엇인지 알 수 있나요?",
+	causeNames: {
+		access: "접근",
+		javascript: "JavaScript 없이",
+		statement: "페이지가 말하는 것",
+	},
+	causeStates: {
+		found: "문제 발견",
+		likely: "가능성 높음",
+		clear: "문제 없음",
+		yours: "직접 판단",
+		unknown: "확인 안 됨",
+	},
 	fixFirst: "먼저 수정",
 	details: "자세히",
 	winTitle: "고칠 것이 없습니다 — 이 상태를 유지하세요",
@@ -540,7 +571,7 @@ const ko: Copy = {
 	aboutCrumb: "소개",
 	aboutH1: "검사기는 이렇게 작동합니다",
 	aboutBody: (base) => [
-		`검사 한 번마다 Citable은 사이트에서 최대 네 개의 주소를 가져옵니다: 해당 페이지, <code>/robots.txt</code>, <code>/llms.txt</code>, 사이트맵. <code>CitableBot/1.0 (+${base}/about)</code> 으로 자신을 밝히고, GET 요청만 보내며, 리다이렉트는 최대 다섯 번 따라가고, 최대 2MB까지 읽고, 80번과 443번 포트의 공개 주소에만 접근합니다.`,
+		`검사 한 번마다 Citable은 해당 페이지, <code>/robots.txt</code>, <code>/llms.txt</code>, 사이트맵을 가져오며 <code>CitableBot/1.0 (+${base}/about)</code> 으로 자신을 밝힙니다. 방화벽 규칙을 찾기 위해 AI 크롤러(OAI-SearchBot, Claude-SearchBot, PerplexityBot) 이름으로 최대 세 번 페이지를 다시 요청하고, 거부되면 브라우저처럼 한 번 더 요청합니다. 이 요청에도 Citable 이름이 함께 적힙니다. 또한 GET 요청만 보내며, 리다이렉트는 최대 다섯 번 따라가고, 최대 2MB까지 읽고, 80번과 443번 포트의 공개 주소에만 접근합니다.`,
 		`리포트는 공유 링크가 사이트를 다시 가져오지 않도록 한 시간 동안 메모리에 보관했다가 잊어버립니다. 리포트는 디스크에 저장하지 않으며 리포트 데이터베이스도 계정도 없습니다. AI 어시스턴트에서 실행한 검사는 익명 통계(성공 여부, 점수 구간, 남은 단계)만 남기며 주소는 남기지 않습니다. MCP 도구를 호출할 때마다 Cloudflare Durable Object 저장소의 도구별 합계에 1이 더해집니다. 도구 이름과 숫자만 저장하며 호출 내용은 저장하지 않습니다. 합계는 /api/count 에서 공개됩니다.`,
 		`robots 규칙은 RFC 9309에 따라 읽습니다: 크롤러를 지정한 그룹, 없으면 <code>*</code> 그룹, 그리고 가장 길게 일치하는 규칙. Citable은 다른 크롤러인 척하지 않으므로, 일부 user agent를 막는 방화벽은 실제 크롤러를 다르게 취급할 수 있습니다.`,
 		`사이트는 쿠키 없는 통계(Flisk Analytics)로 페이지 조회 수와 어떤 링크·버튼이 클릭되는지를 셉니다. 쿠키도, 지문도, 방문자를 식별하는 것도 없습니다. 무작위 세션 ID는 탭의 메모리에만 있다가 탭과 함께 사라집니다. 리포트 주소는 페이지 경로의 일부이므로 어떤 사이트를 확인했는지는 남지만, 누가 확인했는지는 남지 않습니다.`,

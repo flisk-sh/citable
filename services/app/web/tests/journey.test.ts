@@ -58,7 +58,7 @@ describe("the journey answer", () => {
 		expect(text).toContain("100/100");
 		expect(text).toContain("not the same as being recommended");
 		expect(text).toContain(
-			"can shut crawlers out again; check_site with fresh: true reads robots.txt and the page again (it cannot see a firewall that blocks only AI crawlers).",
+			"can shut crawlers out again; check_site with fresh: true reads robots.txt and the page again (a firewall that checks crawler IP addresses shows only in the site's logs).",
 		);
 		expect(text).toContain("each its own check: https://acme.example/pricing");
 		expect(text).not.toContain("elsewhere.example");

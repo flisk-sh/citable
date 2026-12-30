@@ -191,6 +191,13 @@
 							"$ref": "#/components/schemas/Crawler"
 						}
 					},
+					"causes": {
+						"type": "array",
+						"description": "Access, JavaScript and what the page says, told apart.",
+						"items": {
+							"$ref": "#/components/schemas/Cause"
+						}
+					},
 					"error": {
 						"type": "string",
 						"description": "Why the page could not be read."
@@ -220,6 +227,25 @@
 					"checks",
 					"crawlers"
 				],
+				"additionalProperties": false
+			},
+			"Cause": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"enum": ["access", "javascript", "statement"]
+					},
+					"state": {
+						"type": "string",
+						"enum": ["found", "likely", "clear", "yours", "unknown"],
+						"description": "likely: seen from outside, only the site's logs can say. yours: for a person to judge."
+					},
+					"summary": {
+						"type": "string"
+					}
+				},
+				"required": ["id", "state", "summary"],
 				"additionalProperties": false
 			},
 			"Check": {

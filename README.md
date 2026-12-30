@@ -11,6 +11,7 @@ https://stripe.com/pricing  →  https://citable.flisk.si/stripe.com/pricing
 Citable reads the page the way ChatGPT search, Claude, Perplexity, Google AI Overviews and Copilot's crawlers do, scores it out of 100, and says what keeps it out of their answers, with the fix.
 
 - **Crawler access, one engine at a time.** robots.txt is read as RFC 9309 says, for each answer crawler (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Googlebot, Bingbot). Training crawlers (GPTBot, ClaudeBot, Google-Extended…) are listed apart and not scored: blocking them is a choice.
+- **Three causes, told apart.** Whether AI crawlers are kept out (robots.txt, noindex, or a CDN rule that refuses them while a browser gets 200), whether the text exists only after JavaScript, and what a crawler reads first about who the page is for. In the report, the API (`causes`), the MCP answer and the CLI.
 - **What a crawler without JavaScript sees.** noindex and nosnippet (header and meta), readable text in the server's HTML, title and description, headings, schema.org JSON-LD, canonical, sitemap, llms.txt, response time. A site whose bot protection refuses the checker gets a partial report that says so, not a score for an empty page.
 - **Fixes for your AI, not ours.** Citable never calls a model. Under every report, *Ask ChatGPT* and *Ask Claude* hand the list of fixes to the visitor's own assistant.
 - **An MCP server.** `https://citable.flisk.si/mcp` (Streamable HTTP, no key) gives Claude, ChatGPT, Cursor or Codex one read-only tool, `check_site`.
@@ -89,7 +90,7 @@ Settings, all optional: `PORT`, `CITABLE_PUBLIC_URL`, `CITABLE_PROXY` (`none`, `
 
 ## How a check works
 
-At most four GET requests to the site: the page, `/robots.txt`, `/llms.txt` and the sitemap, as `CitableBot/1.0 (+https://citable.flisk.si/about)`. Only public addresses on ports 80 and 443; every redirect hop is checked again; 8 seconds and 2 MB at most. The page is parsed with Bun's streaming HTMLRewriter. Everything is deterministic: the same site gives the same report.
+GET requests only: the page, `/robots.txt`, `/llms.txt` and the sitemap, as `CitableBot/1.0 (+https://citable.flisk.si/about)`, then the page again under the names of up to three AI crawlers, and once like a browser if one is refused ([why](docs/adr/0001-tell-the-three-causes-apart.md)). Only public addresses on ports 80 and 443; every redirect hop is checked again; 8 seconds and 2 MB at most. The page is parsed with Bun's streaming HTMLRewriter. Everything is deterministic: the same site gives the same report.
 
 ## Online
 

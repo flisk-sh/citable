@@ -154,6 +154,8 @@ export interface FetchOptions {
 	timeoutMs?: number;
 	maxBytes?: number;
 	maxRedirects?: number;
+	/** Who the request says it is; Citable's own name unless a probe asks as somebody else. */
+	userAgent?: string;
 	/** How host names resolve; tests pass their own. */
 	resolve?: typeof lookup;
 	/**
@@ -181,6 +183,7 @@ export async function safeFetch(
 		resolve = lookup,
 		direct = false,
 		pin = true,
+		userAgent = USER_AGENT,
 	} = options;
 	const started = Date.now();
 	const failed = (error: string, finalUrl = url): Fetched => ({
@@ -230,7 +233,7 @@ export async function safeFetch(
 				signal,
 				headers: {
 					...(target.host && { host: target.host }),
-					"user-agent": USER_AGENT,
+					"user-agent": userAgent,
 					accept: "text/html,text/plain,application/xml;q=0.9,*/*;q=0.5",
 				},
 				...(target.serverName && { tls: { serverName: target.serverName } }),

@@ -1,5 +1,6 @@
 // The pages, rendered on the server with no JavaScript: the home page with its form, a report, and the badge. The
 // Content-Security-Policy in index.ts allows no scripts at all.
+import type { CauseState } from "./causes";
 import { type Check, CRAWLERS, type Report } from "./checks";
 import { COPY, checkTitle, LANG_NAMES, LANGS, type Lang, pfx } from "./i18n";
 import { received } from "./received";
@@ -266,6 +267,26 @@ const split = (checks: Check[], lang: Lang) =>
 		)
 		.join("")}</ul>`;
 
+const CAUSE_CLASS: Record<CauseState, Check["status"]> = {
+	found: "fail",
+	likely: "warn",
+	clear: "pass",
+	yours: "info",
+	unknown: "info",
+};
+
+/** Access, JavaScript and what the page says, told apart, so the fix starts in the right place. */
+function causeList(report: Report, lang: Lang): string {
+	const t = COPY[lang];
+	// A report cached before causes were told apart has none.
+	if (!report.causes) return "";
+	const rows = report.causes.map(
+		(c) =>
+			`<li class="${CAUSE_CLASS[c.state]}"><i aria-hidden="true">${glyph[CAUSE_CLASS[c.state]]}</i><b>${t.causeNames[c.id]}</b><span class="pts">${t.causeStates[c.state]}</span><div class="body"><p>${esc(c.summary)}</p></div></li>`,
+	);
+	return `<section class="group"><h2>${t.causesTitle}</h2><ul class="ledger">${rows.join("")}</ul></section>`;
+}
+
 /** The text that hands a report's fixes to the visitor's own AI. */
 export function fixPrompt(report: Report, lang: Lang = "en"): string {
 	const t = COPY[lang];
@@ -432,6 +453,7 @@ ${
 }
 ${report.page ? votoCard(report, lang) : ""}
 </div><div class="drawn">${drawn}${training.length ? `<p class="training">${t.training(training.length - trainingBlocked, trainingBlocked)}</p>` : ""}</div>${report.partial ? "" : split(report.checks, lang)}</section>
+${causeList(report, lang)}
 ${
 	fixes > 0
 		? `<section class="group"><h2>${t.fixFirst} · ${fixes}</h2><ol class="fixes">${toFix.map((c, i) => fixRow(c, i + 1, lang)).join("")}</ol>

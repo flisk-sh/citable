@@ -1,6 +1,7 @@
 // The report: what an AI answer engine needs before it can read a page and cite it, checked from the outside the way a
-// crawler sees it. Every check is deterministic (no model) and says how to fix what it finds. All I/O goes through the
+// crawler sees it, and as a few crawlers introduce themselves (causes.ts). Every check is deterministic (no model) and says how to fix what it finds. All I/O goes through the
 // Fetcher, so tests/checks.test.ts runs whole reports against fixtures.
+import { type Cause, causesOf, probe } from "./causes";
 import {
 	clip,
 	type PageFacts,
@@ -71,6 +72,8 @@ export interface Report {
 	checks: Check[];
 	crawlers: CrawlerVerdict[];
 	error?: string;
+	/** Access, JavaScript and what the page says, told apart. */
+	causes?: Cause[];
 	page?: PageSummary;
 	/** The page's status when it was not 200, so its contents were not checked. */
 	partial?: number;
@@ -345,15 +348,36 @@ export async function checkSite(
 		speedCheck(page.ms),
 	];
 	const score = Math.round(checks.reduce((sum, c) => sum + c.points, 0));
+	const answers = crawlers.filter((c) => c.role === "answers");
+	// A page that is simply missing or broken answers everybody alike: only a refusal is worth asking again.
+	const refused = [401, 403, 429].includes(page.status);
+	const probes =
+		read || refused
+			? await probe(
+					page.finalUrl,
+					fetcher,
+					answers.filter((c) => c.allowed).map((c) => c.token),
+					refused,
+				)
+			: { refused: [], asked: 0, passed: 0 };
+	const summary = read
+		? pageSummary(page, facts, schema.types, sitemap, final, cut)
+		: undefined;
 	return {
 		...base,
 		score,
 		grade: grade(score),
+		causes: causesOf({
+			status: page.status,
+			blockedByRobots: answers.filter((c) => !c.allowed).map((c) => c.token),
+			robotsDown,
+			noindex: directivesOf(page, facts.metaRobots).noindex,
+			probes,
+			page: summary,
+		}),
 		checks,
 		crawlers,
-		...(read
-			? { page: pageSummary(page, facts, schema.types, sitemap, final, cut) }
-			: { partial: page.status }),
+		...(summary ? { page: summary } : { partial: page.status }),
 		...(unread.length ? { unread } : {}),
 	};
 }

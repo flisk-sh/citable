@@ -125,6 +125,19 @@ export const zh: Copy = {
 	training: (a, b) =>
 		`训练爬虫：允许 ${a} 个，屏蔽 ${b} 个。不计分：它不影响回答是否引用你。`,
 	partial: (status) => `部分报告：页面返回了 ${status}，因此未检查其内容。`,
+	causesTitle: "AI 能否访问、读取并看懂这个页面？",
+	causeNames: {
+		access: "访问",
+		javascript: "不运行 JavaScript",
+		statement: "页面说了什么",
+	},
+	causeStates: {
+		found: "发现问题",
+		likely: "很可能",
+		clear: "正常",
+		yours: "由你判断",
+		unknown: "未检查",
+	},
 	fixFirst: "优先修复",
 	details: "详情",
 	winTitle: "没有需要修复的问题，请保持下去",
@@ -173,7 +186,7 @@ export const zh: Copy = {
 	aboutCrumb: "关于",
 	aboutH1: "检查器如何工作",
 	aboutBody: (base) => [
-		`每次检查，Citable 最多从网站抓取四个地址：该页面、<code>/robots.txt</code>、<code>/llms.txt</code> 和站点地图。它以 <code>CitableBot/1.0 (+${base}/about)</code> 标明身份，只发送 GET 请求，最多跟随五次重定向，最多读取 2 MB，并且只访问 80 和 443 端口上的公网地址。`,
+		`每次检查，Citable 会抓取该页面、<code>/robots.txt</code>、<code>/llms.txt</code> 和站点地图，并以 <code>CitableBot/1.0 (+${base}/about)</code> 标明身份。为发现防火墙规则，它还会以最多三个 AI 爬虫（OAI-SearchBot、Claude-SearchBot、PerplexityBot）的名称再次请求该页面；如果被拒绝，再像浏览器一样请求一次。这些请求同样写明 Citable。它只发送 GET 请求，最多跟随五次重定向，最多读取 2 MB，并且只访问 80 和 443 端口上的公网地址。`,
 		`报告在内存中保留一小时，这样打开分享链接时不会再次抓取网站，之后即被删除。报告不会保存到磁盘；没有报告数据库，也没有账号。通过 AI 助手发起的检查会保留匿名计数（是否成功、分数区间、还剩哪些步骤），从不记录网址。每次 MCP 工具调用还会给该工具的总数加一，保存在 Cloudflare Durable Object 存储中：只有工具名称和数字，不含调用内容。总数公开在 /api/count。`,
 		`robots 规则按 RFC 9309 读取：先看点名该爬虫的分组，否则看 <code>*</code> 分组，以匹配最长的规则为准。Citable 不冒充其他爬虫，所以屏蔽某些 user agent 的防火墙对真正的爬虫可能有不同处理。`,
 		`本网站使用无 Cookie 的统计（Flisk Analytics）记录页面浏览量以及链接和按钮的点击：没有 Cookie，没有指纹识别，没有任何能识别访客的信息。随机会话 ID 只存在于标签页内存中，随标签页关闭而消失。报告的网址是页面路径的一部分，因此统计中包含查询过哪些网站，但不包含是谁查询的。`,
