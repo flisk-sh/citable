@@ -81,6 +81,9 @@ describe("causes", () => {
 		expect(got.access.state).toBe("clear");
 		expect(got.javascript.state).toBe("found");
 		expect(got.statement.state).toBe("found");
+		expect(got.statement.summary).toStartWith(
+			"The page has no description and no main heading,",
+		);
 	});
 
 	it("does not ask as a crawler robots.txt keeps out", async () => {
