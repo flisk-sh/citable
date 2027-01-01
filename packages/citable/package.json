@@ -42,7 +42,7 @@
     "html-rewriter-wasm": "0.4.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@types/bun": "^1.5.0",
     "@types/node": "^20.0.0",
     "typescript": "^7.1.2"
