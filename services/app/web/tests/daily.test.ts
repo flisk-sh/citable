@@ -34,7 +34,13 @@ test("a counter that fails or hangs does not stop a check", async () => {
 		idFromName: (name: string) => name,
 		get: () => ({ fetch: () => new Promise<Response>(() => {}) }),
 	};
+	// Flisk Traces group 2b5f72af7303d1ef: a slow counter let the check go on, yet was logged as an error.
+	const warned = spyOn(console, "warn").mockImplementation(() => {});
 	expect(await dayWait(slow, 5)).toBe(0);
-	expect(said).toHaveBeenCalledTimes(2);
+	expect(said).toHaveBeenCalledTimes(1);
+	expect(warned).toHaveBeenCalledWith(
+		"The daily counter did not answer in time.",
+	);
+	warned.mockRestore();
 	said.mockRestore();
 });
