@@ -12,6 +12,23 @@ import { withSecurityHeaders } from "./security-headers";
 
 export { CallCounter, DailyChecks };
 
+/** A request that throws is logged with its message and stack, and answered with a 500: an error with no text was invisible before. */
+export async function answerLogged(
+	run: () => Response | Promise<Response>,
+	log: (...args: unknown[]) => void = console.error,
+): Promise<Response> {
+	try {
+		return await run();
+	} catch (err) {
+		const e = err as { stack?: string; message?: string };
+		log(
+			"[citable] request failed:",
+			String(e?.stack || e?.message || err).slice(0, 2000),
+		);
+		return new Response("Something went wrong. It is logged.", { status: 500 });
+	}
+}
+
 /** The part of a Durable Object namespace that src/counter.js uses. */
 interface CounterNamespace {
 	idFromName(name: string): unknown;
@@ -49,7 +66,9 @@ let daily: DailyNamespace | undefined;
 
 export default {
 	async fetch(request: Request, env: Env, ctx: unknown): Promise<Response> {
-		return withSecurityHeaders(await handle(request, env, ctx));
+		return withSecurityHeaders(
+			await answerLogged(() => handle(request, env, ctx)),
+		);
 	},
 };
 
