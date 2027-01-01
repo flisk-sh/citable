@@ -51,20 +51,20 @@ export async function dayWait(
 	patienceMs = 1000,
 ): Promise<number> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	// A slow counter is no failure: the check goes on, so it is a warning. A counter that breaks stays an error.
+	const late = new Error("The daily counter did not answer in time.");
 	try {
 		const response = await Promise.race([
 			namespace.get(namespace.idFromName("checks")).fetch("https://daily/"),
 			new Promise<never>((_, reject) => {
-				timer = setTimeout(
-					() => reject(new Error("The daily counter did not answer in time.")),
-					patienceMs,
-				);
+				timer = setTimeout(() => reject(late), patienceMs);
 			}),
 		]);
 		const { wait } = (await response.json()) as { wait?: unknown };
 		return typeof wait === "number" ? wait : 0;
 	} catch (error) {
-		console.error(error);
+		if (error === late) console.warn(late.message);
+		else console.error(error);
 		return 0;
 	} finally {
 		clearTimeout(timer);
